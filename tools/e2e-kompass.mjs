@@ -20,7 +20,7 @@ const b = await chromium.launch();
 
 async function fresh(day, size = { width: 1180, height: 820 }, test = {}) {
   const ctx = await b.newContext({ viewport: size, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9, kSeed: 1000 }, t); }, test);
+  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ noPlan: true, gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9, kSeed: 1000 }, t); }, test);
   const p = await ctx.newPage();
   await p.clock.setFixedTime(new Date(day + "T16:00:00"));
   p.errors = [];

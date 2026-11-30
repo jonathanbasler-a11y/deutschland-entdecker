@@ -6,6 +6,7 @@
   // KEY nie umbenennen: sonst gehen alle Spielstände verloren. Neue Felder nur additiv in defaults().
   const KEY = "deutschland-entdecker-v1";
   const TEST = window.__DE_TEST || {};
+  const LN = window.Lernen;
 
   /* ================= Speicher ================= */
   const defaults = () => ({
@@ -17,6 +18,8 @@
     subject: "de", // gewähltes Fach: "de" (Deutschland) oder eines aus DE_FAECHER
     // Begleiter-Hund (für alle Fächer), Boss-Kämpfe, Geister-Lauf der Blitzrunde
     pet: { name: "Pixel", blocks: 0, bosses: {}, lastGreet: "", petted: 0, stage: 0, gear: 0 }, bossOn: true, blitzTrace: [],
+    // Lernen lernen: Ziel und Gefühl des Tages, Verlauf, Wunsch fürs nächste Mal
+    plan: { day: "", conf: 0, goal: "" }, meta: [], next: "",
   });
   let S = defaults();
   // Spielstand mehrfach sichern: Hauptschlüssel, zweite Kopie, IndexedDB-Spiegel, dazu Sicherungsdatei (Eltern-Übersicht)
@@ -24,6 +27,14 @@
   const readKey = (k) => { try { const t = localStorage.getItem(k); if (!t) return null; const o = JSON.parse(t); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { try { localStorage.setItem(k + "-defekt", localStorage.getItem(k)); } catch (e2) { /* egal */ } return null; } };
   const primary = readKey(KEY), bak = readKey(BAK);
   { const raw = primary || bak; if (raw) { S = Object.assign(defaults(), raw); try { sessionStorage.removeItem("de-restored"); } catch (e) { /* egal */ } } }
+  // Neue Felder prüfen und bei Bedarf reparieren (alter oder kaputter Spielstand)
+  {
+    if (!Array.isArray(S.meta)) S.meta = [];
+    S.meta = S.meta.filter((m) => m && typeof m === "object" && typeof m.pct === "number").slice(-60);
+    if (!S.plan || typeof S.plan !== "object" || Array.isArray(S.plan)) S.plan = { day: "", conf: 0, goal: "" };
+    if (typeof S.next !== "string" || !LN.goalById(S.next)) S.next = "";
+    if (S.items && typeof S.items === "object") for (const k of Object.keys(S.items)) { const e = S.items[k]; if (e && typeof e === "object" && e.rep && (typeof e.rep !== "object" || Array.isArray(e.rep))) delete e.rep; }
+  }
   const idb = (fn) => { try { const q = indexedDB.open("de-entdecker-save", 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => { try { fn(q.result); } catch (e) { /* egal */ } }; } catch (e) { /* ohne IndexedDB weiter */ } };
   // Aufholbonus: solange er läuft, zählen neue Punkte aus allen Fächern mehrfach (Zusatz steht in S.boost.extra)
   const rawXp = () => S.xp + FAECH.reduce((a, f) => a + (f.xp ? f.xp() : 0), 0);
@@ -108,6 +119,9 @@
     e.n = (e.n || 0) + 1;
     if (res === "fail") e.w = (e.w || 0) + 1;
     e.t = dayKey();
+    // Wiederholen in Abständen: erster Versuch richtig = Stufe hoch (wenn fällig), sonst morgen wieder
+    e.rep = e.rep && typeof e.rep === "object" && !Array.isArray(e.rep) ? e.rep : {};
+    e.rep[skill] = LN.update(e.rep[skill], res === "first", dayKey());
     S.days[dayKey()] = (S.days[dayKey()] || 0) + 1;
   }
   // Die Serie zählt Tage, an denen in irgendeinem Fach geübt wurde.
@@ -119,6 +133,8 @@
     while (active(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+  // Statt der Serie: Übungstage dieser Woche (fällt nie auf 0 zurück, wächst nur)
+  function weekN() { return LN.weekDays({}, dayKey()).week.filter((d) => active(d.key)).length; }
   function daysToLZK() {
     const a = new Date(dayKey() + "T00:00:00"), b = new Date((S.lzkDate || LZK_DATE) + "T00:00:00");
     return Math.round((b - a) / 864e5);
@@ -146,8 +162,8 @@
     { id: "wasser", icon: "⚓", name: "Wassermeister", desc: `Alle ${catItems("water").length} Flüsse, Seen und Meere mit 3 Sternen`, ok: () => full("water") },
     { id: "gipfel", icon: "⛰️", name: "Gipfelstürmer", desc: `Alle ${catItems("mountains").length} Gebirge und Berge mit 3 Sternen`, ok: () => full("mountains") },
     { id: "allg", icon: "💡", name: "Allgemeinwissen", desc: "Alle Fragen zu Allgemeines gemeistert", ok: () => full("general") },
-    { id: "serie3", icon: "🔥", name: "3 Tage in Folge", desc: "Drei Tage hintereinander geübt", ok: () => streak() >= 3 },
-    { id: "serie5", icon: "🌟", name: "5 Tage in Folge", desc: "Fünf Tage hintereinander geübt", ok: () => streak() >= 5 },
+    { id: "serie3", icon: "📅", name: "3 Übungstage", desc: "An drei Tagen geübt", ok: () => Math.max(streak(), LN.practiceDays(S.days)) >= 3 },
+    { id: "serie5", icon: "🌟", name: "5 Übungstage", desc: "An fünf Tagen geübt", ok: () => Math.max(streak(), LN.practiceDays(S.days)) >= 5 },
     { id: "blitz", icon: "⚡", name: "Blitzmeister", desc: "15 Treffer in einer Blitzrunde", ok: () => S.blitzBest >= 15 },
     { id: "probe2", icon: "🎓", name: "Probe bestanden", desc: "Probe-LZK mit Note 2 oder besser", ok: () => S.probes.some((p) => p.grade <= 2) },
     { id: "probe1", icon: "🏆", name: "Fehlerfrei", desc: "Probe-LZK ohne einen Fehler", ok: () => S.probes.some((p) => p.pct === 100) },
@@ -553,7 +569,7 @@
   function topChips() {
     const d = daysToLZK(), s = streak();
     const lzk = d > 0 ? `<div class="chip lzk"><small>LZK in</small><b>${d} ${d === 1 ? "Tag" : "Tagen"}</b></div>` : d === 0 ? `<div class="chip lzk"><small>Heute</small><b>LZK! 🍀</b></div>` : "";
-    return `<div class="chips">${lzk}<div class="chip"><small>Serie</small><b>🔥 ${s}</b></div></div>`;
+    return `<div class="chips">${lzk}<div class="chip" title="Übungstage diese Woche"><small>Diese Woche</small><b>📅 ${weekN()}/7</b></div></div>`;
   }
 
   /* ---------- Tagesmission: 3 kurze Etappen ---------- */
@@ -611,7 +627,7 @@
           <div class="legend"><span>Je mehr Sterne, desto bunter die Karte.</span></div>
           ${weak.length ? `<h2 style="margin-top:14px">Das üben wir noch</h2><div class="weak">${weak.map((i) => `<span class="pill">${esc(i.name)} ${"★".repeat(stars(i))}${"☆".repeat(i.skills.length - stars(i))}</span>`).join("")}</div>` : ""}</section>
         <div class="right">
-          <section class="card mission"><h2>Deine Tagesmission</h2>${missionPath(step)}${missionBtn}</section>
+          <section class="card mission"><h2>Deine Tagesmission</h2>${missionPath(step)}${missionBtn}${dueHint()}</section>
           <div class="modes two">
             <button class="mode" data-act="blankpick"><span class="ico">🗺️</span><b>Stumme Karte</b><span>Nummern auf der Karte, wie in der LZK.</span></button>
             <button class="mode" data-act="mode" data-v="probe"><span class="ico">🎓</span><b>Probe-LZK</b><span>Fragen aus allem, am Ende eine Note.</span></button>
@@ -731,7 +747,10 @@
   }
   const noteTypo = (kinds) => { if (R && kinds.some((k) => k === "typo")) R.typos = (R.typos || 0) + 1; };
   const focus = (it) => FOCUS.includes(it.id) && stars(it) < it.skills.length;
-  const weightFor = (skill) => (it) => 1 + (it.skills.length - stars(it)) * 1.5 + (lastWrong(it) ? 3 : 0) + (trap(it, skill) ? 3 : 0) + (focus(it) ? 8 : 0);
+  // Fällige Begriffe (Wiederholen nach 1, 3, 7, 14 Tagen) bekommen mehr Gewicht
+  function dueItem(it) { const r = S.items[it.id] && S.items[it.id].rep; return !!r && typeof r === "object" && Object.values(r).some((x) => LN.isDue(x, dayKey())); }
+  function dueHint() { const n = ITEMS.filter(dueItem).length; return n ? `<p class="duehint">🔁 Heute zum Wiederholen: <b>${n}</b> ${n === 1 ? "Begriff" : "Begriffe"}. Sie kommen in der Mission öfter dran.</p>` : ""; }
+  const weightFor = (skill) => (it) => 1 + (it.skills.length - stars(it)) * 1.5 + (lastWrong(it) ? 3 : 0) + (trap(it, skill) ? 3 : 0) + (focus(it) ? 8 : 0) + (dueItem(it) ? 4 : 0);
   const weight = weightFor(null);
   const roundLen = () => [5, 8, 12].includes(+S.roundLen) ? +S.roundLen : 8;
   function poolFor(topic, skill) {
@@ -1465,6 +1484,7 @@
       S.mission = { day: dayKey(), step };
       if (step === 3) S.missionsDone = (S.missionsDone || 0) + 1;
       r.newStep = step;
+      endMeta(r);
     }
     if (r.mode === "blank" && n === r.all.length && ok === n) S.blankPerfect = true;
     // Blöcke für die Bauprojekte des Hundes
@@ -1490,14 +1510,14 @@
       head = "Probe-LZK geschafft!"; big = "Note " + r.grade;
       sub = `${r.ok} von ${r.n} richtig (${r.pct} %).${r.typos ? ` ${r.typos} Schreibfehler markiert, aber wie in der LZK nicht bewertet.` : ""} Das ist nur eine Orientierung, nicht die Note aus der Schule.`;
     } else if (r.mode === "blitz") {
-      head = r.record ? "Neuer Rekord!" : "Zeit um!"; big = r.hits + " Treffer";
-      sub = `${r.n - r.ok} daneben. Dein Rekord: ${S.blitzBest}.`;
+      head = r.record ? "Neuer Rekord!" : "Geschafft!"; big = r.hits + " Treffer";
+      sub = `Dein Rekord: ${S.blitzBest}. Du läufst nur gegen dich selbst.`;
     } else if (r.mode === "mission") {
       const step = r.newStep;
       head = step >= 3 ? "Tagesmission geschafft! 🏆" : `Etappe ${step} geschafft!`;
       big = `${r.ok} / ${r.n}`;
       sub = step >= 3 ? "Super gemacht! Für heute kannst du aufhören." : `+${r.xp} Punkte. Noch ${3 - step} ${3 - step === 1 ? "Etappe" : "Etappen"}.`;
-      extra = missionPath(step);
+      extra = `<div class="mission">${missionPath(step)}</div>` + reflectHTML(r);
       buttons = step >= 3
         ? `<button class="btn" data-act="home">Fertig für heute</button>`
         : `<button class="btn" data-act="mission">Weiter zu Etappe ${step + 1}</button><button class="btn ghost" data-act="pause">Erst Bewegungspause (20 s)</button><button class="btn ghost" data-act="home">Für heute aufhören</button>`;
@@ -1572,6 +1592,11 @@
       <section class="card"><h2>Wackelt noch</h2>${never ? `<p class="muted" style="margin-bottom:8px">${never} von ${ITEMS.length} Begriffen wurden noch nie geübt.</p>` : ""}${weak.length ? `<table class="tbl"><thead><tr><th>Begriff</th><th>Sterne</th><th>Fehler</th><th>Fehlt noch</th></tr></thead><tbody>${weak.map((it) => `<tr><td>${esc(it.name)}</td><td>${"★".repeat(stars(it))}${"☆".repeat(it.skills.length - stars(it))}</td><td>${wrongs(it)}</td><td>${miss(it) || "–"}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Bisher wackelt nichts von dem, was schon geübt wurde.</p>`}</section>
       <section class="card"><h2>Schreibfallen aus dem Lapbook</h2><p class="muted" style="margin-bottom:8px">So stand es im Lapbook. Diese Wörter kommen beim Schreiben öfter dran, bis sie sicher sitzen.</p>
         <table class="tbl"><thead><tr><th>Richtig</th><th>Im Lapbook</th><th>Schreiben</th></tr></thead><tbody>${Object.entries(LAPBOOK_SPELLING).map(([id, seen]) => { const it = BY_ID[id]; const l = lvl(id, "write"); const label = it.cat === "general" ? (it.g.write ? it.g.write.show : it.name) : it.name; return `<tr><td>${esc(label)}</td><td class="muted">${esc(seen)}</td>${(() => { const sp = S.items[id] && S.items[id].sp; return sp === false ? `<td class="no">erkannt, Schreibweise übt er noch</td>` : `<td class="${l >= 2 ? "yes" : "no"}">${l >= 2 ? "✓ sicher" : l === 1 ? "fast" : "–"}</td>`; })()}</tr>`; }).join("")}</tbody></table></section>
+      <section class="card"><h2>Lernen lernen</h2>
+        ${S.meta.some((m) => m.conf) ? `<table class="tbl"><thead><tr><th>Tag</th><th>Gefühl vorher</th><th>Ergebnis</th></tr></thead><tbody>${S.meta.filter((m) => m.conf).slice(-10).reverse().map((m) => `<tr><td>${esc(m.d.slice(8) + "." + m.d.slice(5, 7) + ".")}</td><td>${["", "😟 unsicher", "🙂 geht so", "😎 sicher"][m.conf]}</td><td>${m.pct} %</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Noch keine Einträge. Sie entstehen, wenn dein Kind vor der Tagesmission sein Gefühl wählt.</p>`}
+        <details class="howto"><summary>Wie wir hier lernen</summary>
+          <p class="muted">Dein Kind wird nicht nach „Lerntypen“ eingeteilt, denn dafür gibt es kaum Belege. Die App nutzt, was nachweislich hilft: selbst abfragen statt nur lesen, in Abständen wiederholen (nach 1, 3, 7 und 14 Tagen), Aufgaben mischen.</p>
+          <p class="muted">Vor der Tagesmission wählt dein Kind sein Gefühl und ein kleines Ziel. Danach sieht es, ob die Einschätzung gepasst hat. So lernt es, wie es lernt. Es gibt keine Bestenlisten. Ausgelassene Tage kosten nichts. Alles bleibt auf diesem Gerät.</p></details></section>
       <section class="card"><h2>Übungszeit, letzte 7 Tage</h2>
         <div class="days">${days.map((d) => { const m = S.mins[d] || 0; const dt = new Date(d + "T12:00:00"); return `<div class="day"><div class="col"><i style="height:${Math.round((m / maxMin) * 100)}%"></i></div><b>${Math.round(m)}</b><small>${wd[dt.getDay()]}</small></div>`; }).join("")}</div>
         <p class="muted">Minuten pro Tag. Insgesamt ${Math.round(totalMin)} Minuten, ${total()} Aufgaben, ${S.missionsDone || 0} Tagesmissionen, Serie ${streak()} ${streak() === 1 ? "Tag" : "Tage"}.</p>
@@ -1583,7 +1608,7 @@
           <label for="rl">Fragen pro Runde</label><select id="rl">${[5, 8, 12].map((n) => `<option value="${n}" ${roundLen() === n ? "selected" : ""}>${n}</option>`).join("")}</select>
           <label for="calm">Ruhiger Modus (kein Konfetti, kein Blinken, leisere Töne)</label><input type="checkbox" id="calm" ${S.calm ? "checked" : ""}>
           <label for="ar">Fragen automatisch vorlesen</label><input type="checkbox" id="ar" ${S.autoRead ? "checked" : ""}>
-          <label for="bz">Blitzrunde (mit Zeitdruck) anbieten</label><input type="checkbox" id="bz" ${S.showBlitz ? "checked" : ""}>
+          <label for="bz">Rekord-Rennen (Blitzrunde mit Zeit) anbieten</label><input type="checkbox" id="bz" ${S.showBlitz ? "checked" : ""}>
           <label for="boss">Boss-Kampf am Ende jeder Etappe (gilt für alle Fächer)</label><input type="checkbox" id="boss" ${bossOn() ? "checked" : ""}>
           <label for="lzk">Datum der LZK</label><input type="date" id="lzk" value="${esc(S.lzkDate || LZK_DATE)}">
         </div>
@@ -1632,7 +1657,8 @@
     switch (act) {
       case "topic": S.topic = v; save(); renderHome(); break;
       case "mode": startRound(v); break;
-      case "mission": if (missionStep() < 3) startRound("mission"); else go("home"); break;
+      case "mission": if (missionStep() < 3) { if (missionStep() === 0) withPlan(() => startRound("mission")); else startRound("mission"); } else go("home"); break;
+      case "helpnext": S.next = v; save(); render(); break;
       case "blankpick": blankChooser(); break;
       case "bstyle": S.blankStyle = v === "single" ? "single" : "sheet"; save(); blankChooser(); break;
       case "blank": startBlank(v); break;
@@ -1693,6 +1719,49 @@
   addEventListener("resize", fitMap);
   window.__DE_fit = fitMap;
 
+  /* ================= Lernen lernen: Ziel, Einschätzung, Prüfen ================= */
+  const needPlan = () => !TEST.noPlan && S.plan.day !== dayKey();
+  const withPlan = (fn) => (needPlan() ? planSheet(fn) : fn());
+  function planSheet(fn) {
+    closeModal();
+    const el = document.createElement("div");
+    el.id = "plan"; el.className = "modal";
+    let conf = 0, goal = S.next || "selbst";
+    const draw = () => {
+      el.innerHTML = `<div class="card plan" role="dialog" aria-label="Dein Ziel"><h2>Dein Ziel für heute</h2><p class="muted">Zwei kurze Fragen, dann geht's los.</p>
+        <h3>Wie sicher fühlst du dich?</h3>
+        <div class="faces">${[[1, "😟", "unsicher"], [2, "🙂", "geht so"], [3, "😎", "sicher"]].map(([v, f, t]) => `<button class="face ${conf === v ? "sel" : ""}" data-p="conf" data-v="${v}"><span>${f}</span><small>${t}</small></button>`).join("")}</div>
+        <h3>Was nimmst du dir vor?</h3>
+        <div class="goalchips">${LN.GOALS.map((g) => `<button class="gchip ${goal === g.id ? "sel" : ""}" data-p="goal" data-v="${g.id}">${g.text}</button>`).join("")}</div>
+        <div class="row"><button class="btn ghost" data-p="skip">Heute ohne</button><button class="btn" data-p="go">Los! ›</button></div></div>`;
+    };
+    el.onclick = (e) => {
+      const b = e.target.closest("[data-p]");
+      if (!b) return;
+      const p = b.dataset.p;
+      if (p === "conf") conf = Number(b.dataset.v);
+      if (p === "goal") goal = b.dataset.v;
+      if (p === "conf" || p === "goal") return draw();
+      S.plan = p === "skip" ? { day: dayKey(), conf: 0, goal: "" } : { day: dayKey(), conf, goal };
+      save(); el.remove(); fn();
+    };
+    draw(); document.body.appendChild(el);
+  }
+  // Am Ende der ersten Etappe des Tages: Einschätzung gegen Ergebnis festhalten
+  function endMeta(r) {
+    const day = dayKey(), conf = S.plan.day === day && !S.plan.used ? S.plan.conf || 0 : 0;
+    if (S.plan.day === day) S.plan.used = true;
+    S.meta = LN.pushMeta(S.meta, { d: day, conf, pct: r.pct, n: r.n, mode: r.mode }, 60);
+    r.conf = conf;
+  }
+  function reflectHTML(r) {
+    const cal = r.conf ? LN.calib(r.conf, r.pct) : null, FACES = ["", "😟", "🙂", "😎"], FNAME = ["", "unsicher", "geht so", "sicher"];
+    const goal = S.plan.day === dayKey() && LN.goalById(S.plan.goal);
+    return `<div class="reflectbox">${cal ? `<p class="calib">${FACES[r.conf]} Du hast dich <b>${FNAME[r.conf]}</b> gefühlt. Ergebnis: <b>${r.pct} %</b>.<br>${esc(cal.text)}</p>` : ""}${goal ? `<p class="muted">🎯 Dein Ziel war: ${esc(goal.text)}</p>` : ""}
+      <div class="reflect"><h3>Was hilft dir beim nächsten Mal?</h3><div class="goalchips">${LN.HELPS.map((h) => `<button class="gchip ${S.next === h.id ? "sel" : ""}" data-act="helpnext" data-v="${h.id}">${h.text}</button>`).join("")}</div></div>
+      <p class="muted tip">💡 ${esc(LN.tip(Math.floor(Date.now() / 864e5)))}</p></div>`;
+  }
+
   /* ================= Fächer ================= */
   // Ein Fach ist eine Fabrik in window.DE_FAECHER: (core) => ({ id, prefix, name, icon, home, render, act, badges, activeOn, parents, bindParents }).
   // Ansichten und data-act des Fachs beginnen mit seinem prefix (z. B. "m-").
@@ -1701,6 +1770,8 @@
     save, go, $, esc, tone, say, confetti, toast, dayKey, streak, startPause, addTime, checkBadges, header, closeModal, gradeFor, sample, shuffle,
     // Begleiter, Boss, Rennen, Effekte: für alle Fächer gleich
     fx, bossUI, bossOn, race, gdog, petReact, giveBlocks, totalXp,
+    // Lernen lernen (für alle Fächer): Wochenanzeige, Ziel-Fenster, Einschätzung am Rundenende
+    weekN, withPlan, endMeta, reflectHTML,
     // Pausen-Hinweis nach 15 Minuten Übungszeit (einmal pro Sitzung)
     pauseHint() { if (sessionMin >= (TEST.pauseAfterMin || 15) && !pauseHinted) { pauseHinted = true; return true; } return false; },
   };

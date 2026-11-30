@@ -18,7 +18,7 @@ const b = await chromium.launch();
 
 async function fresh(time) {
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.__DE_TEST = { gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9 }; });
+  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9 }; });
   const p = await ctx.newPage();
   if (time) await p.clock.setFixedTime(new Date(time));
   p.errors = [];
@@ -129,7 +129,7 @@ async function playRound(p, max = 40) {
   await ctx.close();
 }
 
-// 2) Serie über Tage und Countdown am und nach dem LZK-Tag
+// 2) Wochenanzeige über Tage und Countdown am und nach dem LZK-Tag
 {
   const { ctx, p } = await fresh("2026-11-08T10:00:00");
   await p.click('[data-act="skipname"]');
@@ -141,15 +141,15 @@ async function playRound(p, max = 40) {
   await p.clock.setFixedTime(new Date("2026-11-08T10:00:00"));
   await p.reload();
   await p.waitForSelector(".chips");
-  check((await p.textContent(".chips")).includes("🔥 2"), "Serie 2 (gestern + vorgestern, heute noch nicht)");
+  check((await p.textContent(".chips")).includes("📅 2/7"), "Diese Woche 2/7 (Freitag und Samstag geübt, heute noch nicht)");
   await p.click("#more > summary");
   await p.click('[data-act="topic"][data-v="states"]');
   await p.click('[data-act="mode"][data-v="choice"]');
   await answerRight(p);
   await p.waitForTimeout(300);
-  check(await p.evaluate(() => !!window.__DE.S.badges.serie3), "Abzeichen 3 Tage in Folge nach Üben am 3. Tag");
+  check(await p.evaluate(() => !!window.__DE.S.badges.serie3), "Abzeichen 3 Übungstage nach Üben am 3. Tag");
   await p.click('[data-act="quit"]');
-  check((await p.textContent(".chips")).includes("🔥 3"), "Serie 3");
+  check((await p.textContent(".chips")).includes("📅 3/7"), "Diese Woche 3/7");
   check(p.errors.length === 0, "keine Konsolenfehler (2) " + p.errors.join(" | "));
   await ctx.close();
 }

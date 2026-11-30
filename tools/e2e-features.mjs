@@ -19,7 +19,7 @@ const b = await chromium.launch();
 
 async function fresh(size = { width: 1180, height: 820 }) {
   const ctx = await b.newContext({ viewport: size, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.__DE_TEST = { gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9 }; });
+  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9 }; });
   const p = await ctx.newPage();
   p.errors = [];
   p.on("pageerror", (e) => p.errors.push(String(e)));

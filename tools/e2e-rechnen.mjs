@@ -20,7 +20,7 @@ const b = await chromium.launch();
 
 async function fresh(size = { width: 1180, height: 820 }, test = {}) {
   const ctx = await b.newContext({ viewport: size, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9, speakWaitMs: 50 }, t); }, test);
+  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ noPlan: true, gateMs: 150, pauseMs: 600, pauseAfterMin: 1e9, speakWaitMs: 50 }, t); }, test);
   const p = await ctx.newPage();
   p.errors = [];
   p.on("pageerror", (e) => p.errors.push(String(e)));
@@ -85,10 +85,10 @@ const setM = (p, obj) => p.evaluate((o) => Object.assign(window.__DE_M.M().set, 
   check(!(await p.$('[data-v="k-geteilt"][disabled]')), "Stufe 2 jetzt offen");
   const m = await R(p, "window.__DE_M.M()");
   check(m.lv["k-mal"].stars >= 1 && m.xp > 100 && m.total === 10, "Sterne, Punkte und Anzahl gespeichert");
-  check((await p.textContent(".chip")).includes("1"), "Serie zählt Rechentage mit");
+  check((await p.textContent(".chips")).includes("📅 1/7"), "Wochenanzeige zählt Rechentage mit");
   // gemeinsame Serie auch auf der Deutschland-Seite
   await p.click('[data-act="subject"][data-v="de"]');
-  check((await p.$$eval(".chip", (c) => c.map((x) => x.textContent).join(" "))).includes("🔥 1"), "Deutschland-Seite zeigt dieselbe Serie");
+  check((await p.$$eval(".chip", (c) => c.map((x) => x.textContent).join(" "))).includes("📅 1/7"), "Deutschland-Seite zeigt dieselbe Wochenanzeige");
   check((await p.$$eval(".home .mode", (els) => els.filter((e) => e.checkVisibility()).length)) <= 3, "Deutschland-Startseite unverändert ruhig");
   check(await p.evaluate(() => window.__DE.S.xp === 0), "Rechenpunkte zählen nicht als Deutschland-Punkte");
   check(p.errors.length === 0, "keine Konsolenfehler " + p.errors.join(" | "));
