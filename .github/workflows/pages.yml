@@ -25,6 +25,8 @@ jobs:
         run: node tools/test-rechnen.mjs
       - name: Kompass-Logik
         run: node tools/test-kompass.mjs
+      - name: Lernen lernen (Logik)
+        run: node tools/test-lernen.mjs
       - name: Browser installieren
         run: |
           npm install --no-save playwright@1.63.0
@@ -47,8 +49,10 @@ jobs:
         run: node tools/test-migration.mjs
       - name: Fortschritt bleibt nach Neuladen und Update
         run: node tools/test-progress-update.mjs
-      - name: Tageswechsel, Serie, Countdown
+      - name: Tageswechsel, Wochenanzeige, Countdown
         run: node tools/test-tageswechsel.mjs
+      - name: Lernen lernen im Browser
+        run: node tools/e2e-lernen.mjs
       - name: Zufälliges Durchklicken
         run: node tools/monkey.mjs 300 1
       - name: iPad-Größen

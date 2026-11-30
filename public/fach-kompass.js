@@ -90,7 +90,7 @@
   function chips() {
     const d = daysUntil(KS().set.testDate || TEST_DE);
     const t = d > 0 ? `<div class="chip lzk"><small>Kompass in</small><b>${d} ${d === 1 ? "Tag" : "Tagen"}</b></div>` : d === 0 ? `<div class="chip lzk"><small>Heute</small><b>Kompass! 🍀</b></div>` : "";
-    return `<div class="chips">${t}<div class="chip"><small>Serie</small><b>🔥 ${core.streak()}</b></div></div>`;
+    return `<div class="chips">${t}<div class="chip" title="Übungstage diese Woche"><small>Diese Woche</small><b>📅 ${core.weekN()}/7</b></div></div>`;
   }
   function todayCard() {
     const p = todayPlan(), kind = todayKind(), steps = todaySteps(), k = KS();
@@ -644,6 +644,7 @@
       k.mission = { day: dayKey(), step };
       if (step >= r.steps) { k.done[dayKey()] = true; k.missionsDone = (k.missionsDone || 0) + 1; }
       r.newStep = step;
+      core.endMeta(r);
     }
     if (r.mode === "check") {
       k.done[dayKey()] = true;
@@ -684,6 +685,7 @@
       head = all ? "Für heute geschafft! 🏆" : `Etappe ${step} geschafft!`;
       sub = all ? `+${r.xp} Punkte. Super gemacht! Für heute kannst du aufhören.` : `+${r.xp} Punkte. Noch ${r.steps - step} ${r.steps - step === 1 ? "Etappe" : "Etappen"}.`;
       if (r.steps > 1) extra = `<div class="mission">${pathHtml(todaySteps(), step)}</div>`;
+      extra += core.reflectHTML(r);
       buttons = all ? `<button class="btn" data-act="k-bonus">🚀 Bonus-Etappe (extra Belohnung)</button><button class="btn ghost" data-act="home">Fertig für heute</button>`
         : `<button class="btn" data-act="k-mission">Weiter zu Etappe ${step + 1}</button><button class="btn ghost" data-act="k-pause">Erst Bewegungspause (20 s)</button><button class="btn ghost" data-act="home">Für heute aufhören</button>`;
     } else if (r.mode === "bonus") {
@@ -772,7 +774,7 @@
     const r = KR;
     switch (a) {
       case "k-check": startCheck(); break;
-      case "k-mission": startMission(); break;
+      case "k-mission": if (mstep() === 0) core.withPlan(startMission); else startMission(); break;
       case "k-bonus": startBonus(); break;
       case "k-mup": case "k-mdn": { const m = merkFor(v); if (m && !m.own) { KS().merk.vote[v + ":" + m.idx] = a === "k-mup" ? 1 : -1; save(); core.toast(a === "k-mup" ? "👍 Gemerkt! Die zeigen wir dir wieder." : "Okay, die zeigen wir nicht mehr."); const box = document.querySelector(".merk"); if (box) box.outerHTML = merkHtml(v); } break; }
   case "k-mown": { const old = merkFor(v), t = window.prompt("Deine Eselsbrücke (kurz, gern albern):", old && old.own ? old.text : ""); if (t != null) { const txt = t.trim().slice(0, 160); if (txt) KS().merk.my[v] = txt; else delete KS().merk.my[v]; save(); core.toast(txt ? "🧠 Deine Eselsbrücke ist gespeichert!" : "Eigene Eselsbrücke gelöscht."); const box = document.querySelector(".merk"); if (box) box.outerHTML = merkHtml(v); } break; }

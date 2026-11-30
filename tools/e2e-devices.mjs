@@ -27,7 +27,7 @@ const b = await pw[engine].launch();
 
 for (const [name, w, h] of DEVICES) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.__DE_TEST = { blitzMs: 2500 }; });
+  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, blitzMs: 2500 }; });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));

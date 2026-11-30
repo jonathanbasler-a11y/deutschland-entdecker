@@ -65,7 +65,7 @@ const b = await chromium.launch();
 
 async function fresh(size = { width: 1180, height: 820 }, test = {}, skip = true) {
   const ctx = await b.newContext({ viewport: size, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ gateMs: 150, pauseMs: 400, pauseAfterMin: 1e9, speakWaitMs: 50 }, t); }, test);
+  await ctx.addInitScript((t) => { window.__DE_TEST = Object.assign({ noPlan: true, gateMs: 150, pauseMs: 400, pauseAfterMin: 1e9, speakWaitMs: 50 }, t); }, test);
   const p = await ctx.newPage();
   p.errors = [];
   p.on("pageerror", (e) => p.errors.push(String(e)));

@@ -81,6 +81,7 @@
     L.recent.push([ok ? 1 : 0, Math.round(ms == null ? target() : ms)]);
     if (L.recent.length > 20) L.recent.splice(0, L.recent.length - 20);
     L.n = (L.n || 0) + 1;
+    L.rep = window.Lernen.update(L.rep, ok, dayKey()); // Wiederholen nach 1, 3, 7, 14 Tagen
     const st = RL.levelStars(L.recent, target());
     if (st > (L.stars || 0)) {
       const wasOpen = openLevels();
@@ -122,7 +123,7 @@
   function chips() {
     const d = daysUntil(M().set.testDate);
     const t = d > 0 ? `<div class="chip lzk"><small>Test in</small><b>${d} ${d === 1 ? "Tag" : "Tagen"}</b></div>` : d === 0 ? `<div class="chip lzk"><small>Heute</small><b>Test! 🍀</b></div>` : "";
-    return `<div class="chips">${t}<div class="chip"><small>Serie</small><b>🔥 ${core.streak()}</b></div></div>`;
+    return `<div class="chips">${t}<div class="chip" title="Übungstage diese Woche"><small>Diese Woche</small><b>📅 ${core.weekN()}/7</b></div></div>`;
   }
   function weakFacts(n) {
     const en = enabledLevels();
@@ -133,13 +134,15 @@
       .sort((a, b) => RL.weight(b.f, target()) - RL.weight(a.f, target()) || b.f.w - a.f.w)
       .slice(0, n);
   }
+  // Fällige Stufen (Wiederholen nach 1, 3, 7, 14 Tagen)
+  const dueLv = () => Object.keys(M().lv || {}).filter((id) => LV(id) && unlocked(id) && window.Lernen.isDue(M().lv[id].rep, dayKey()));
   function home() {
-    const m = M(), step = mstep(), cur = currentLevel(), en = enabledLevels();
+    const m = M(), step = mstep(), cur = currentLevel(), en = enabledLevels(), due = dueLv();
     const rung = (id) => {
       const l = LV(id), open = unlocked(id), st = starsOf(id);
       const cls = !open ? "locked" : id === cur ? "cur" : st >= 3 ? "top" : "";
       return `<li><button class="rung ${cls}" data-act="m-level" data-v="${id}" ${open ? "" : "disabled"} aria-label="Stufe ${l.n}: ${esc(l.name)}">
-        <span class="rn">${open ? l.n : "🔒"}</span><span class="rt"><b>${esc(l.name)}${l.extra ? ' <i class="tag">Extra</i>' : ""}</b><small>${esc(l.ex)}</small></span>
+        <span class="rn">${open ? l.n : "🔒"}</span><span class="rt"><b>${esc(l.name)}${l.extra ? ' <i class="tag">Extra</i>' : ""}${open && due.includes(id) ? ' <i class="tag">🔁 heute</i>' : ""}</b><small>${esc(l.ex)}</small></span>
         <span class="rs" aria-label="${st} von 3 Sternen">${starStr(st)}</span>${id === cur ? '<span class="here">Du bist hier</span>' : ""}</button></li>`;
     };
     const btn = step < 3
@@ -155,7 +158,7 @@
           ${PATH.slice().reverse().map(rung).join("")}</ol>
           <p class="legend">Stufe 1 bis ${PATH.length}: genau das kommt im Kopfrechentest dran. Ein Stern öffnet die nächste Stufe.</p></section>
         <div class="right">
-          <section class="card mission"><h2>Dein Tagestraining</h2>${missionPath(step)}${btn}</section>
+          <section class="card mission"><h2>Dein Tagestraining</h2>${missionPath(step)}${btn}${due.length ? `<p class="duehint">🔁 Heute zum Wiederholen: Stufe ${due.map((id) => LV(id).n).join(", ")}. Tippe im Turm darauf.</p>` : ""}</section>
           <div class="modes two">
             <button class="mode" data-act="m-blitz"><span class="ico">⚡</span><b>Blitzrunde</b><span>60 Sekunden, so viele wie möglich. Rekord: ${m.blitzBest}</span></button>
             <button class="mode" data-act="m-test"><span class="ico">📝</span><b>Test-Training</b><span>Wie in der Schule: ${s.testN} Aufgaben${s.testMode === "sheet" ? ` in ${s.sheetMin} Minuten` : " auf Zeit"}.</span></button>
@@ -525,6 +528,7 @@
       m.mission = { day: dayKey(), step };
       if (step === 3) m.missionsDone = (m.missionsDone || 0) + 1;
       r.newStep = step;
+      core.endMeta(r);
     }
     if (r.mode === "test" || r.mode === "sheet") {
       r.grade = core.gradeFor(r.pct);
@@ -559,14 +563,14 @@
       const step = r.newStep;
       head = step >= 3 ? "Tagestraining geschafft! 🏆" : `Etappe ${step} geschafft!`;
       sub = step >= 3 ? `+${r.xp} Punkte. Super gemacht! Für heute kannst du aufhören.` : `+${r.xp} Punkte. Noch ${3 - step} ${3 - step === 1 ? "Etappe" : "Etappen"}.`;
-      extra = `<div class="mission">${missionPath(step)}</div>`;
+      extra = `<div class="mission">${missionPath(step)}</div>${core.reflectHTML(r)}`;
       buttons = step >= 3
         ? `<button class="btn" data-act="home">Fertig für heute</button>`
         : `<button class="btn" data-act="m-mission">Weiter zu Etappe ${step + 1}</button><button class="btn ghost" data-act="m-pause">Erst Bewegungspause (20 s)</button><button class="btn ghost" data-act="home">Für heute aufhören</button>`;
     } else if (r.mode === "blitz") {
-      head = r.record ? "Neuer Rekord! ⚡" : "Zeit um!";
+      head = r.record ? "Neuer Rekord! ⚡" : "Geschafft!";
       big = r.hits + " richtig";
-      sub = `${r.n - r.ok} daneben. Dein Rekord: ${M().blitzBest}. +${r.xp} Punkte`;
+      sub = `Dein Rekord: ${M().blitzBest}. Du läufst nur gegen dich selbst. +${r.xp} Punkte`;
     } else {
       head = r.pct === 100 ? "Fehlerfrei! 🏆" : "Test-Training geschafft!";
       big = `${r.ok} von ${r.n}`;
@@ -690,7 +694,7 @@
   /* ================= Aktionen ================= */
   function act(a, v, b) {
     switch (a) {
-      case "m-mission": startMission(); break;
+      case "m-mission": if (mstep() === 0) core.withPlan(startMission); else startMission(); break;
       case "m-level": startPractice(v); break;
       case "m-blitz": startBlitz(); break;
       case "m-test": testIntro(); break;

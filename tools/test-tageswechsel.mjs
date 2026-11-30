@@ -15,7 +15,7 @@ let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: "block" });
-await ctx.addInitScript(() => { window.__DE_TEST = { pauseMs: 200, pauseAfterMin: 1e9, speakWaitMs: 50 }; });
+await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, pauseMs: 200, pauseAfterMin: 1e9, speakWaitMs: 50 }; });
 const p = await ctx.newPage();
 const errs = [];
 p.on("pageerror", (e) => errs.push(String(e)));
@@ -44,7 +44,7 @@ check(st.math.mission.day === "2026-11-03" && st.math.mission.step === 1, "Missi
 check(st.pet.lastGreet === "2026-11-03", "Hund hat Dienstag begrüßt");
 check((await ev("window.__DE.S.math.days['2026-11-03']")) >= 10, "Rechenaufgaben zählen für Dienstag");
 await p.click('[data-act="home"]');
-check((await p.textContent(".chips")).includes("🔥 1"), "Serie: 1 Tag");
+check((await p.textContent(".chips")).includes("📅 1/7"), "Diese Woche: 1 Tag");
 
 // Mitternacht: eine Runde läuft über den Tageswechsel
 await p.click('[data-act="m-mission"]');
@@ -69,13 +69,13 @@ await p.reload();
 await p.waitForSelector(".top");
 check(!(await p.$(".mhome .path li.done")) , "Mittwoch: Tagesmission beginnt wieder bei Etappe 1");
 check((await p.textContent(".petw")).includes("Wuff"), "Mittwoch: Hund begrüßt neu");
-check((await p.textContent(".chips")).includes("🔥 2"), "Serie: Dienstag und Mittwoch (gestern geübt) = 2 Tage, noch nicht gebrochen");
+check((await p.textContent(".chips")).includes("📅 2/7"), "Diese Woche: Dienstag und Mittwoch = 2 Tage");
 await p.evaluate(() => 0);
 // Freitag: zwei Tage ohne Üben -> Serie weg, Hund wartet freundlich
 await at("2026-11-07T08:00:00");
 await p.reload();
 await p.waitForSelector(".top");
-check((await p.textContent(".chips")).includes("🔥 0"), "Zwei Tage Pause: Serie 0");
+check((await p.textContent(".chips")).includes("📅 2/7"), "Zwei Tage Pause: die Wochenanzeige fällt nicht auf 0");
 check(!!(await p.$(".petw.wait")) && !(await p.textContent(".petw")).match(/traurig|schlecht|vermiss/i), "Hund wartet nur freundlich (keine Vorwürfe)");
 await p.click('[data-act="subject"][data-v="de"]');
 check(/LZK in\s*3\s*Tagen/.test(await p.textContent(".chips")), "LZK-Countdown: am 7.11. noch 3 Tage");

@@ -25,7 +25,7 @@ const b = await chromium.launch();
 for (const [name, w, h] of DEVICES) {
   const rnd = rng(SEED0 * 7919 + w);
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.__DE_TEST = { gateMs: 100, pauseMs: 300, blitzMs: 4000, testSecMs: 1500, sheetMs: 20000, speakWaitMs: 50, pauseAfterMin: 1 }; });
+  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, gateMs: 100, pauseMs: 300, blitzMs: 4000, testSecMs: 1500, sheetMs: 20000, speakWaitMs: 50, pauseAfterMin: 1 }; });
   const p = await ctx.newPage();
   const errs = [], log = [];
   p.on("pageerror", (e) => errs.push("pageerror: " + String(e).split("\n")[0]));

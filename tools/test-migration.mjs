@@ -64,7 +64,10 @@ for (const [name, data] of CASES) {
       await p.click('[data-act="m-level"][data-v="k-mal"]'); await p.waitForSelector(".mtask", { timeout: 2000 });
       await p.click('[data-act="m-quit"]');
       await p.click('[data-act="subject"][data-v="de"]'); await p.waitForSelector(".home", { timeout: 2000 });
-      await p.click('[data-act="mission"]'); await p.waitForSelector(".stage", { timeout: 2000 });
+      await p.click('[data-act="mission"]');
+      const skip = await p.waitForSelector('#plan [data-p="skip"]', { timeout: 1500 }).catch(() => null); // Ziel-Fenster am neuen Tag
+      if (skip) await skip.click();
+      await p.waitForSelector(".stage", { timeout: 2000 });
       await p.click('[data-act="quit"]');
       await p.click('[data-act="settings"]');
       const box = await (await p.$("#gate")).boundingBox();

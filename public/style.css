@@ -768,3 +768,21 @@ body.calm .project .newblock { animation: none; opacity: 0; }
 .wterm b { font-size: 1.05rem; }
 .wterm p { margin: 2px 0; }
 .wterm small { color: #6a7a90; }
+
+/* Lernen lernen: Ziel-Fenster, Einschätzung, Wiederholen */
+.plan { max-width: 520px; width: 100%; }
+.plan h2 { color: var(--text); margin-bottom: 4px; }
+.plan h3, .reflect h3 { font-size: 1rem; margin: 14px 0 8px; }
+.faces { display: flex; gap: 10px; }
+.face { flex: 1; background: var(--panel2); border: 2px solid var(--line); border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; color: var(--text); }
+.face span { font-size: 1.8rem; line-height: 1; }
+.face small { color: var(--muted); font-size: .8rem; }
+.face.sel, .gchip.sel { border-color: var(--sun); background: #2a4a6a; }
+.goalchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gchip { background: var(--panel2); border: 2px solid var(--line); border-radius: 99px; padding: 10px 16px; font-size: 1rem; min-height: 46px; text-align: left; color: var(--text); }
+.reflectbox { text-align: left; margin-top: 12px; }
+.calib { background: rgba(52, 201, 139, .15); border-radius: 14px; padding: 10px 14px; margin: 0 0 10px; }
+.tip { margin-top: 10px; }
+.duehint { margin: 10px 0 0; color: var(--muted); font-size: .92rem; }
+.howto { margin: 10px 0; }
+.howto summary { cursor: pointer; font-weight: 700; }
