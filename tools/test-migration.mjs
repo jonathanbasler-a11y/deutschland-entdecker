@@ -40,6 +40,10 @@ const CASES = [
   ["unbekanntes Zubehör in worn", { ...OLD, gift2: true, pet: { name: "Bello", kind: "tiger", blocks: 0, bosses: {}, worn: ["ghost-acc", "krone"], acc: ["krone"] } }],
   ["boost ist eine Zahl", { ...OLD, gift2: true, boost: 3, pet: { name: "Bello", kind: "fuchs", blocks: 0, bosses: {} } }],
   ["kompass halb", { ...OLD, gift2: true, subject: "kompass", kompass: { xp: 10 } }],
+  // Fokus (Version 30)
+  ["focus ist eine Zahl", { ...OLD, gift2: true, focus: 7 }],
+  ["focus mit falschen Typen", { ...OLD, gift2: true, subject: "focus", focus: { xp: "viel", goals: "x", days: [], timer: { end: "bald" }, blockMin: 99, warmOn: "ja" } }],
+  ["focus mit kaputten Tagen", { ...OLD, gift2: true, focus: { xp: 30, days: { [today]: { warm: "2", card: 5 }, kaputt: 3, "2026-01-01": null } } }],
 ];
 
 for (const [name, data] of CASES) {
@@ -65,6 +69,8 @@ for (const [name, data] of CASES) {
       await p.click('[data-act="m-quit"]');
       await p.click('[data-act="subject"][data-v="de"]'); await p.waitForSelector(".home", { timeout: 2000 });
       await p.click('[data-act="mission"]');
+      const nowarm = await p.waitForSelector("#fwno", { timeout: 1500 }).catch(() => null); // Vorschlag „Erst kurz bewegen?“ (einmal am Tag)
+      if (nowarm) await nowarm.click();
       const skip = await p.waitForSelector('#plan [data-p="skip"]', { timeout: 1500 }).catch(() => null); // Ziel-Fenster am neuen Tag
       if (skip) await skip.click();
       await p.waitForSelector(".stage", { timeout: 2000 });
@@ -74,6 +80,9 @@ for (const [name, data] of CASES) {
       await p.mouse.move(box.x + 20, box.y + 10); await p.mouse.down();
       await p.waitForSelector(".parents", { timeout: 3000 }); await p.mouse.up();
       await p.click('.ptabs [data-v="math"]'); await p.waitForSelector(".x1", { timeout: 2000 });
+      await p.click('.ptabs [data-v="focus"]'); await p.waitForSelector("#f-goal0", { timeout: 2000 });
+      await p.click('[data-act="home"]').catch(() => p.evaluate(() => window.__DE.go("home")));
+      await p.click('[data-act="subject"][data-v="focus"]'); await p.waitForSelector(".fhome", { timeout: 2000 });
     } catch (e) { ok = false; errs.push("Bedienung: " + String(e).split("\n")[0]); }
   }
   check(ok && errs.length === 0, `${name}: startet und alle Bildschirme öffnen sich${errs.length ? " (" + errs.slice(0, 2).join(" | ") + ")" : ""}`);
@@ -81,6 +90,10 @@ for (const [name, data] of CASES) {
     const S = await p.evaluate(() => window.__DE.S);
     check(S.xp === 420 && S.name === "Max" && S.missionsDone === 1 && S.blitzBest === 9 && S.badges.start && S.items.s_bw.choice === 2, "alter Stand: Punkte, Name, Abzeichen, Sterne bleiben");
     check(S.pet && S.pet.name === "Pixel" && S.bossOn !== false, "alter Stand: Hund bekommt Standardwerte");
+  }
+  if (name === "focus mit kaputten Tagen") {
+    const f = await p.evaluate(() => window.__DE.S.focus);
+    check(f.xp === 30 && !f.days.kaputt && Array.isArray(f.days[today].card) && f.goals.length === 3, "Fokus: Punkte bleiben, kaputte Tage werden repariert");
   }
   if (name === "Geschenk und Bonus") {
     const S = await p.evaluate(() => window.__DE.S);

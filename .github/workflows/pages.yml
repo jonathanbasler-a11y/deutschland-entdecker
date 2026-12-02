@@ -53,6 +53,8 @@ jobs:
         run: node tools/test-tageswechsel.mjs
       - name: Lernen lernen im Browser
         run: node tools/e2e-lernen.mjs
+      - name: Fokus (Aufwärmen, Lernuhr, Tageskarte, Atmen)
+        run: node tools/e2e-fokus.mjs
       - name: Zufälliges Durchklicken
         run: node tools/monkey.mjs 300 1
       - name: iPad-Größen

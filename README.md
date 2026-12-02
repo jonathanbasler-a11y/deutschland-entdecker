@@ -93,6 +93,13 @@ Wie in der LZK: Rechtschreibung wird markiert, aber nicht bewertet. Der Begriff 
 - Kurze Runden (8 Fragen, einstellbar), sofortige freundliche Rückmeldung, keine Strafen
 - **Ruhiger Modus** und **automatisches Vorlesen** in der Eltern-Übersicht
 
+## 🎯 Fokus (nur, was laut Forschung hilft)
+- **Bewegungs-Aufwärmen** (2, 5 oder 10 Minuten): Bild, Ansage und Takt, ohne Tippen. Einmal am Tag wird es vor der ersten Etappe angeboten (abschaltbar, immer überspringbar). Bewegung direkt vor dem Lernen verbessert kurzfristig Impulskontrolle und Umschalten.
+- **Lernuhr mit Selbst-Check** (5, 8 oder 10 Minuten): danach „War ich bei der Sache?“ (😀/🙂/😕); nach zwei Blöcken eine Bewegungspause.
+- **Tageskarte zu Hause**: bis zu 3 Ziele aus der Eltern-Übersicht, abends abhaken; Punkte, nie Abzug; Wochenbalken.
+- **Atem-Pause** (1 Minute, 6 Atemzüge).
+- Bewusst **keine reinen Konzentrationsspiele**: Studien zeigen Verbesserung im Spiel, aber nicht im Alltag (Westwood et al. 2023, Cortese et al. 2015). Die Quellen stehen auch in der Eltern-Übersicht, Reiter „Fokus“.
+
 ## Stumme Karte
 Nummern auf der Karte wie im LZK-Arbeitsblatt. Zu jeder Nummer den Namen schreiben oder aus dem Wortkasten antippen. Zwei Arten:
 - **📋 Ganzes Blatt** (voreingestellt, wie in der LZK):
@@ -140,6 +147,7 @@ node tools/e2e-flows.mjs         # Probe-LZK, Schwächen-Modus, Einstellungen, S
 node tools/e2e-features.mjs      # Tagesmission, Bewegungspause, stumme Karte, Eltern-Übersicht
 node tools/e2e-devices.mjs       # iPad-Größen quer/hoch, Fingertipps, Tastatur, kleine Ziele
 node tools/test-offline.mjs      # funktioniert ohne Internet
+node tools/e2e-fokus.mjs         # Fokus: Aufwärmen, Vorschlag vor der Etappe, Lernuhr, Tageskarte, Atem-Pause
 ```
 Alle Tests laufen auch bei GitHub, bei jedem Pull Request und vor jeder Veröffentlichung.
 `public/` ist die fertige App. Der Workflow `.github/workflows/pages.yml` veröffentlicht sie über GitHub Pages.

@@ -190,6 +190,7 @@
     ok: [[660, 0], [880, 0.09]], bad: [[220, 0, "triangle"], [180, 0.1, "triangle"]], win: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3]],
     wuff: [[560, 0, "sawtooth", 260], [500, 0.14, "sawtooth", 240]], hit: [[180, 0, "square", 55], [90, 0.05, "triangle", 40]],
     boss: [[196, 0, "triangle"], [185, 0.16, "triangle"], [147, 0.32, "triangle"]], pass: [[784, 0], [988, 0.08], [1319, 0.16]],
+    beat: [[1046, 0, "triangle"]],
   };
   // combo: jede richtige Antwort in Folge einen Halbton höher (bis eine Oktave)
   function tone(kind, combo) {
@@ -1721,7 +1722,8 @@
 
   /* ================= Lernen lernen: Ziel, Einschätzung, Prüfen ================= */
   const needPlan = () => !TEST.noPlan && S.plan.day !== dayKey();
-  const withPlan = (fn) => (needPlan() ? planSheet(fn) : fn());
+  // Vor der ersten Etappe des Tages: erst das Aufwärmen anbieten (Fach Fokus, core.warmup), dann das Ziel-Fenster
+  const withPlan = (fn) => { const next = () => (needPlan() ? planSheet(fn) : fn()); return core.warmup ? core.warmup(next) : next(); };
   function planSheet(fn) {
     closeModal();
     const el = document.createElement("div");

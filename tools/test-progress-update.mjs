@@ -30,6 +30,7 @@ await p.evaluate(() => {
   S.pet = Object.assign({}, S.pet, { name: "Bao", kind: "panda", blocks: 7, worn: ["krone"], acc: ["krone"], spent: 25 });
   S.math = Object.assign({}, S.math || {}, { xp: 120, set: { tn: 20, tsec: 420 } });
   S.kompass = Object.assign({}, S.kompass || {}, { xp: 55, total: 12, missionsDone: 2 });
+  S.focus = Object.assign({}, S.focus || {}, { xp: 77, goals: ["Ranzen gepackt", "", ""], days: { "2026-11-29": { warm: 5, blocks: 2, self: [2, 1], breath: 1, card: [2] } } });
   window.__DE.save();
 });
 
@@ -38,11 +39,12 @@ await p.waitForSelector("#app *");
 await p.click('[data-act="skipname"]').catch(() => {});
 const after = await p.evaluate(() => {
   const S = window.__DE.S;
-  return { key: window.__DE.KEY, name: S.name, xp: S.xp, kind: S.pet && S.pet.kind, petName: S.pet && S.pet.name, blocks: S.pet && S.pet.blocks, worn: (S.pet && S.pet.worn) || [], mxp: S.math && S.math.xp, kxp: S.kompass && S.kompass.xp, ktot: S.kompass && S.kompass.total };
+  return { key: window.__DE.KEY, name: S.name, xp: S.xp, kind: S.pet && S.pet.kind, petName: S.pet && S.pet.name, blocks: S.pet && S.pet.blocks, worn: (S.pet && S.pet.worn) || [], mxp: S.math && S.math.xp, kxp: S.kompass && S.kompass.xp, ktot: S.kompass && S.kompass.total, focus: S.focus };
 });
 check(after.key === "deutschland-entdecker-v1" && after.name === "Lea" && after.xp === 888, "Name und Punkte bleiben nach Neuladen");
 check(after.kind === "panda" && after.petName === "Bao" && after.blocks === 7 && after.worn.includes("krone"), "Tier, Blöcke und Zubehör bleiben");
 check(after.mxp === 120 && after.kxp === 55 && after.ktot === 12, "Kopfrechnen- und Kompass-Stand bleiben");
+check(after.focus && after.focus.xp === 77 && after.focus.goals[0] === "Ranzen gepackt" && after.focus.days["2026-11-29"].warm === 5 && after.focus.days["2026-11-29"].self.length === 2, "Fokus-Stand (Punkte, Ziele, Tage) bleibt");
 
 // „Update“: localStorage bleibt, auch wenn Service-Worker-Cache-Name neu wäre (KEY unverändert)
 const bak = await p.evaluate(() => localStorage.getItem("deutschland-entdecker-v1-bak"));
