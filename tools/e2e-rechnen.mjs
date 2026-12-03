@@ -278,11 +278,13 @@ const setM = (p, obj) => p.evaluate((o) => Object.assign(window.__DE_M.M().set, 
   await p.selectOption("#m-ts", "5");
   await p.selectOption("#m-tm", "sheet");
   await p.uncheck("#m-extras");
-  await p.fill("#m-td", "2026-12-01");
+  // Testtermin immer 3 Wochen in der Zukunft (ein festes Datum läuft irgendwann ab, dann fehlt der Countdown zu Recht)
+  const future = (() => { const d = new Date(); d.setDate(d.getDate() + 21); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+  await p.fill("#m-td", future);
   await p.dispatchEvent("#m-td", "change");
   await p.check("#m-calm");
   const s = await R(p, "window.__DE_M.M().set");
-  check(s.testN === 30 && s.testSec === 5 && s.testMode === "sheet" && s.extras === false && s.testDate === "2026-12-01", "Einstellungen gespeichert");
+  check(s.testN === 30 && s.testSec === 5 && s.testMode === "sheet" && s.extras === false && s.testDate === future, "Einstellungen gespeichert");
   check(await p.evaluate(() => document.body.classList.contains("calm")), "Ruhiger Modus aus dem Kopfrechnen-Teil");
   await p.click('.ptabs [data-v="de"]');
   check((await p.textContent(".parents")).includes("Bereit für die LZK"), "Reiter Deutschland zeigt die LZK-Übersicht");
