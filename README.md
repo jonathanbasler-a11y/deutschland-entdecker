@@ -120,6 +120,14 @@ Zum Beispiel die drei größten Städte, die drei Stadtstaaten, Nord- und Ostsee
 Einstellungen → „Für Eltern: gedrückt halten“. Zeigt Bereitschaft je Thema, was noch wackelt, Übungszeit der letzten 7 Tage,
 Probe-LZK-Verlauf und alle Begriffe. Dort auch: Rundenlänge, ruhiger Modus, Vorlesen, Blitzrunde, LZK-Datum, Zurücksetzen.
 
+## Sicherheit und Privatsphäre
+- Kein Server, kein Konto, keine Werbung, keine Tracker. Die App lädt nichts von fremden Adressen; alles kommt aus `public/`.
+- Strenge Inhaltsregeln (Content-Security-Policy in `public/index.html`): nur eigene Skripte, keine Verbindungen nach außen, keine Formulare, kein Referrer.
+- Der Spielstand bleibt auf dem Gerät. Beim Laden und beim Einlesen einer Sicherungsdatei wird er gesäubert (kein HTML, Längen- und Größengrenzen), damit eine fremde Datei keinen Code und keine Links einschleusen kann.
+- Veröffentlichung nur aus `main`, Aktionen per Commit-SHA festgelegt, Schreibrechte nur im Veröffentlichungs-Schritt.
+- Test: `node tools/test-sicherheit.mjs` (läuft bei jedem Push).
+- Ins Repository kommen keine Namen, Noten, Fotos oder Schulangaben.
+
 ## Aufs iPad
 1. Die Seite in **Safari** öffnen.
 2. Teilen → **Zum Home-Bildschirm**.
