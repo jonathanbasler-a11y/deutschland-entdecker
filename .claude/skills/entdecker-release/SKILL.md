@@ -15,22 +15,30 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
    - Tier/Speicher/Version: `tools/e2e-begleiter.mjs`, `tools/test-progress-update.mjs`, `tools/test-migration.mjs`.
    - Kopfrechnen: `tools/test-rechnen.mjs`, `tools/e2e-rechnen.mjs`.
    - Immer: `tools/test-offline.mjs`, `tools/test-version.mjs`.
-4. **Commit** mit den Attributionszeilen aus der Sitzung, **Push**, **Draft-PR** gegen `main`, PR-Aktivität abonnieren.
-5. **CI abwarten** (ca. 16 bis 18 Minuten, alle Suiten). Bei grün: aus dem Draft nehmen und **squash-mergen**.
-6. Nach dem Merge dauert die Veröffentlichung ein paar Minuten. Der Nutzer prüft oben rechts in der App die Versionsnummer.
+   - Größere Änderung (neues Fach, Speicher, `app.js`): alle Suiten aus `.github/workflows/pages.yml` nacheinander im Hintergrund laufen lassen und je Suite den Exit-Code melden.
+4. **Commit** mit den Attributionszeilen aus der Sitzung, **Push** (`git -c push.negotiate=true push -u origin <branch>`), **Draft-PR** gegen `main` per `gh api repos/jonathanbasler-a11y/deutschland-entdecker/pulls -f title=… -f head=… -f base=main -F draft=true -F body=@datei`. Danach PR-Aktivität abonnieren.
+5. **CI abwarten** (ca. 16 bis 18 Minuten, alle Suiten). Bei grün: `gh api -X POST …/pulls/<n>/ccr/ready_for_review`, dann **squash-mergen** mit `gh api -X PUT …/pulls/<n>/merge -f merge_method=squash -f sha=$(git rev-parse HEAD)`. Ein geratener SHA führt zu 409.
+6. **Veröffentlichung prüfen:** Der Workflow „Veröffentlichen“ läuft auf dem Merge-Commit neu, mit **allen Tests am heutigen Datum**. `gh api "…/actions/runs?head_sha=<merge-sha>"`, dann `…/actions/runs/<id>/jobs`: `test` und `deploy` müssen grün sein. Die Pages-Seite ist aus der Sitzung gesperrt (Proxy 403). Der Vater prüft oben rechts in der App die Versionsnummer.
 
 ## Rotes CI
-- Zuerst das Log lesen (`get_job_logs`, Ende), die genaue `FAIL`-Zeile finden.
+- Zuerst das Log lesen: `gh api …/actions/jobs/<job_id>/logs | grep FAIL`. Die Job-IDs liefert `…/actions/runs/<run_id>/jobs`. Die GitHub-MCP-Werkzeuge (`get_job_logs` usw.) gibt es nicht mehr, nur `gh api` (REST).
 - **Einmal** wiederholen, um ein Zufallsproblem zu bestätigen. Ein zweiter Fehlschlag ist echt.
 - Zufallsabhängige Tests wurden hier mehrfach zur Falle. Ursache suchen, nie den Test abschalten:
   - Aufgaben mit Faktor 1 oder 11 haben keine 1×1-Aufgabe dahinter (Eltern-Tabelle Kopfrechnen).
   - Lange Aufgaben mit `white-space: nowrap` schoben auf dem Handy die Seite seitlich (Rechenblatt).
-- Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`).
+- Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Achtung: Mit fester Uhr steht auch `Date.now()` still, Countdowns mit `Date.now()` laufen dann nie ab. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`; Fokus: `warmup`, `warmSec`, `blockMs`, `breathMs`).
+- **Feste Daten in Tests laufen ab.** Version 30 blieb einen Tag hängen, weil `e2e-rechnen` den 1.12. als Testtermin eintrug. Ab dem 2.12. lag der Termin in der Vergangenheit, und der Countdown fehlte zu Recht. Termine im Test relativ setzen (heute + 21 Tage) oder die Uhr festsetzen. Kein Datum eintragen, das in absehbarer Zeit vorbei ist.
 
 ## Spielstand nie verlieren
 - `KEY` bleibt unverändert. Neue Felder immer mit Standardwert und Migration (`KS()`-Merge, `defaults()`).
 - Jede Änderung am Speichern braucht Tests in `test-progress-update.mjs` und `test-migration.mjs`.
 - Sicherung ist mehrfach: zweite Kopie, IndexedDB-Spiegel, Sicherungsdatei (Version antippen oder Eltern-Übersicht). Das Geschenk (`gift2`) wird nur einmal vergeben und läuft in Tests nur mit `__DE_TEST.gift`.
+
+## Neues Fach
+- Ein Fach ist eine Fabrik in `window.DE_FAECHER` (Vorbilder: `public/fach-rechnen.js`, `public/fach-fokus.js`) und gibt `{ id, prefix, name, icon, home, act, badges, xp, render, activeOn, parents, bindParents }` zurück. Ansichten und `data-act` beginnen mit dem Präfix, Punkte über das eigene `xp()` (zählt für Münzen). Der Speicher bekommt einen eigenen Teil mit Reparatur kaputter Werte (Muster `M()` oder `F()`).
+- Feste Zählungen in Tests mit anpassen: `e2e-rechnen.mjs` zählt Fach-Reiter (`.subj`) und Abzeichen-Gruppen (`.bgroup`).
+- Ab 4 Reitern bricht das Handy die Reiter 2×2 um (`.subj` in `style.css`, `max-width: 500px`). Bildschirmfotos auf iPad quer/hoch und Handy ansehen.
+- Vorschläge vor der Mission („Erst kurz bewegen?“, Hook `core.warmup` in `withPlan`) erscheinen nur ohne `__DE_TEST` oder mit `__DE_TEST.warmup`. Deshalb klickt `test-migration.mjs` (ohne `__DE_TEST`) `#fwno` weg.
 
 ## Fallen
 - Der Sicherheits-Check der Umgebung blockiert gelegentlich Befehle mit Heredoc oder Skript als Fehlalarm. Dann die Edit-Werkzeuge benutzen, nichts umgehen.
