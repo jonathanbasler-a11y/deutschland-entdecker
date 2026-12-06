@@ -27,7 +27,7 @@ const b = await pw[engine].launch();
 
 for (const [name, w, h] of DEVICES) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1, serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, blitzMs: 2500 }; });
+  await ctx.addInitScript(() => { window.__DE_TEST = { noPlan: true, blitzMs: 4000 }; });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
@@ -128,6 +128,10 @@ for (const [name, w, h] of DEVICES) {
     // nur der Name in der Aufgabe (auf der Startseite hat auch der Missions-Knopf die Klasse "big")
     const nm = await p.$eval(".prompt .big", (e) => e.textContent).catch(() => null);
     if (!nm) break;
+    // Kurz vor Rundenende nicht mehr tippen: Die Ergebnisseite erscheint unter dem Finger, und auf iPad hoch liegt die Ostsee
+    // genau über „Zur Startseite“ (Nordsee und Schleswig-Holstein über „Nochmal“). Ein später Tipp führte sonst weg (CI, Version 31).
+    const left = await p.$eval("#tm", (e) => parseFloat(e.style.width)).catch(() => 0);
+    if (!(left > 40)) break;
     const [x, y] = await anchor(await byName(nm)).catch(() => [0, 0]);
     await p.touchscreen.tap(x, y).catch(() => {});
     await p.waitForTimeout(150);

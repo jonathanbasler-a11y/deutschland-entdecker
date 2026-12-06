@@ -14,7 +14,7 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
    - Kompass-Logik/Inhalte: `node tools/test-kompass.mjs` (schnell), dann `node tools/e2e-kompass.mjs` (ca. 4 Minuten, im Hintergrund laufen lassen, nie doppelt starten).
    - Tier/Speicher/Version: `tools/e2e-begleiter.mjs`, `tools/test-progress-update.mjs`, `tools/test-migration.mjs`.
    - Kopfrechnen: `tools/test-rechnen.mjs`, `tools/e2e-rechnen.mjs`.
-   - Immer: `tools/test-offline.mjs`, `tools/test-version.mjs`.
+   - Immer: `tools/test-offline.mjs`, `tools/test-version.mjs`, `tools/test-sicherheit.mjs`.
    - Größere Änderung (neues Fach, Speicher, `app.js`): alle Suiten aus `.github/workflows/pages.yml` nacheinander im Hintergrund laufen lassen und je Suite den Exit-Code melden.
 4. **Commit** mit den Attributionszeilen aus der Sitzung, **Push** (`git -c push.negotiate=true push -u origin <branch>`), **Draft-PR** gegen `main` per `gh api repos/jonathanbasler-a11y/deutschland-entdecker/pulls -f title=… -f head=… -f base=main -F draft=true -F body=@datei`. Danach PR-Aktivität abonnieren.
 5. **CI abwarten** (ca. 16 bis 18 Minuten, alle Suiten). Bei grün: `gh api -X POST …/pulls/<n>/ccr/ready_for_review`, dann **squash-mergen** mit `gh api -X PUT …/pulls/<n>/merge -f merge_method=squash -f sha=$(git rev-parse HEAD)`. Ein geratener SHA führt zu 409.
@@ -26,6 +26,7 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
 - Zufallsabhängige Tests wurden hier mehrfach zur Falle. Ursache suchen, nie den Test abschalten:
   - Aufgaben mit Faktor 1 oder 11 haben keine 1×1-Aufgabe dahinter (Eltern-Tabelle Kopfrechnen).
   - Lange Aufgaben mit `white-space: nowrap` schoben auf dem Handy die Seite seitlich (Rechenblatt).
+  - Tippen bis zum Rundenende (Blitz in `e2e-devices`): Die Ergebnisseite erscheint unter dem Finger. Auf iPad hoch liegt die Ostsee über „Zur Startseite“, ein später Tipp führte weg. Vor dem Ende aufhören (Zeitbalken `#tm` prüfen).
 - Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Achtung: Mit fester Uhr steht auch `Date.now()` still, Countdowns mit `Date.now()` laufen dann nie ab. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`; Fokus: `warmup`, `warmSec`, `blockMs`, `breathMs`).
 - **Feste Daten in Tests laufen ab.** Version 30 blieb einen Tag hängen, weil `e2e-rechnen` den 1.12. als Testtermin eintrug. Ab dem 2.12. lag der Termin in der Vergangenheit, und der Countdown fehlte zu Recht. Termine im Test relativ setzen (heute + 21 Tage) oder die Uhr festsetzen. Kein Datum eintragen, das in absehbarer Zeit vorbei ist.
 
@@ -42,4 +43,10 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
 
 ## Fallen
 - Der Sicherheits-Check der Umgebung blockiert gelegentlich Befehle mit Heredoc oder Skript als Fehlalarm. Dann die Edit-Werkzeuge benutzen, nichts umgehen.
-- Repository und Pages-Seite sind **öffentlich**. Keine Namen des Kindes, keine Noten oder Fotos von Arbeiten ins Repository.
+- Repository und Pages-Seite sind **öffentlich**. Keine Namen des Kindes, keine Noten, keine Schule oder Klasse, keine Fotos von Arbeiten ins Repository. Das gilt auch für **Commit-Nachrichten, PR-Titel und PR-Texte**: „das Kind“ statt eines Namens.
+
+## Sicherheit
+- `tools/test-sicherheit.mjs` muss grün bleiben. Es prüft die Content-Security-Policy, fremde Adressen, einen vergifteten Spielstand (Durchklicken wie `monkey.mjs`) und eine fremde Sicherungsdatei.
+- Nichts von fremden Adressen laden (Skripte, Schriften, Bilder, Daten), kein `eval`, keine `on…=`-Attribute in HTML. Die CSP in `public/index.html` nicht lockern.
+- Werte aus dem Spielstand in HTML immer mit `esc()` ausgeben, besonders in Attributen (`value="${esc(…)}"`). Eigene Texte des Kindes (Name, Tiername, Eselsbrücken, Ziele) behalten Anführungszeichen. `clean()` in `app.js` entfernt nur `<`, `>` und Backtick.
+- Workflow: Aktionen bleiben per Commit-SHA festgelegt (Versions-Tag als Kommentar). Neue SHA mit `git ls-remote https://github.com/actions/<name> refs/tags/<tag>` prüfen. Schreibrechte nur im Job `deploy`.

@@ -24,7 +24,18 @@
   let S = defaults();
   // Spielstand mehrfach sichern: Hauptschlüssel, zweite Kopie, IndexedDB-Spiegel, dazu Sicherungsdatei (Eltern-Übersicht)
   const BAK = KEY + "-bak";
-  const readKey = (k) => { try { const t = localStorage.getItem(k); if (!t) return null; const o = JSON.parse(t); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { try { localStorage.setItem(k + "-defekt", localStorage.getItem(k)); } catch (e2) { /* egal */ } return null; } };
+  // Schutz: Ein Spielstand (auch aus einer fremden Sicherungsdatei) darf kein HTML enthalten, sonst könnte er Code oder Links einschleusen.
+  // Entfernt < > ` aus allen Texten (Anführungszeichen bleiben, z. B. in eigenen Eselsbrücken), kappt Längen und Tiefe,
+  // lässt Schlüssel mit HTML-Zeichen und __proto__ & Co. weg.
+  const clean = (v, d = 0) => {
+    if (typeof v === "string") return v.replace(/[<>`]/g, "").slice(0, 2000);
+    if (d > 12 || v === null || typeof v !== "object") return typeof v === "number" || typeof v === "boolean" ? v : null;
+    if (Array.isArray(v)) return v.slice(0, 20000).map((x) => clean(x, d + 1));
+    const o = {};
+    for (const k of Object.keys(v)) if (!/[<>"`]/.test(k) && k !== "__proto__" && k !== "constructor" && k !== "prototype") o[k] = clean(v[k], d + 1);
+    return o;
+  };
+  const readKey = (k) => { try { const t = localStorage.getItem(k); if (!t) return null; const o = JSON.parse(t); return o && typeof o === "object" && !Array.isArray(o) ? clean(o) : null; } catch (e) { try { localStorage.setItem(k + "-defekt", localStorage.getItem(k)); } catch (e2) { /* egal */ } return null; } };
   const primary = readKey(KEY), bak = readKey(BAK);
   { const raw = primary || bak; if (raw) { S = Object.assign(defaults(), raw); try { sessionStorage.removeItem("de-restored"); } catch (e) { /* egal */ } } }
   // Neue Felder prüfen und bei Bedarf reparieren (alter oder kaputter Spielstand)
@@ -73,12 +84,14 @@
     S.lastBackup = Date.now(); save(); showVersion();
   };
   const backupLoad = (file) => {
+    if (!file || file.size > 5e6) { toast("Diese Datei ist keine Sicherung."); return; }
     const fr = new FileReader();
     fr.onload = () => {
       try {
+        if (String(fr.result).length > 5e6) throw new Error("zu groß");
         const o = JSON.parse(fr.result);
         if (!o || typeof o !== "object" || Array.isArray(o) || !("xp" in o || "pet" in o || "kompass" in o)) throw new Error("kein Spielstand");
-        const t = JSON.stringify(o);
+        const t = JSON.stringify(clean(o));
         skipSave = true;
         localStorage.setItem(KEY, t); localStorage.setItem(BAK, t);
         idb((db) => db.transaction("s", "readwrite").objectStore("s").put(t, "state"));
