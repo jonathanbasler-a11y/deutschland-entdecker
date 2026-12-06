@@ -29,10 +29,10 @@ const ext = [], risky = [];
 for (const f of files) {
   const t = fs.readFileSync(path.join(root, f), "utf8");
   for (const m of t.matchAll(/https?:\/\/[^\s"'`)<>]+/g)) if (!/^http:\/\/www\.w3\.org\//.test(m[0])) ext.push(f + ": " + m[0]);
-  if (/\beval\s*\(|new Function\s*\(|document\.write\s*\(|setTimeout\s*\(\s*["'`]|setInterval\s*\(\s*["'`]/.test(t)) risky.push(f);
+  if (/\beval\s*\(|\bFunction\s*\(|document\.write\s*\(|setTimeout\s*\(\s*["'`]|setInterval\s*\(\s*["'`]/.test(t)) risky.push(f);
 }
 check(ext.length === 0, "keine fremden Adressen in public/ " + ext.join(" | "));
-check(risky.length === 0, "kein eval/new Function/document.write/Text-Timer " + risky.join(" | "));
+check(risky.length === 0, "kein eval/Function/document.write/Text-Timer (die CSP würde sie im Browser blockieren) " + risky.join(" | "));
 
 // ---------- 2) Im Browser ----------
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -164,6 +164,16 @@ let evil;
   await p.setInputFiles("#bkfile", { name: "gross.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ xp: 1, pad: "x".repeat(5.5e6) })) });
   await p.waitForTimeout(800);
   check(await p.evaluate(() => window.__DE.S.xp) === 321, "Zu große Datei: abgelehnt, Stand bleibt");
+  check(p.errors.length === 0, "… ohne Absturz " + p.errors.slice(0, 3).join(" | "));
+  await ctx.close();
+}
+
+// 2b2) Normale Benutzung verletzt die Inhaltsregeln nicht. Node-Tests sehen die CSP nicht: eval/Function oder Inline-Handler
+// liefen dort, im Browser würden sie still blockiert (so geschehen in der Schwester-App beim Überschlag).
+{
+  const { ctx, p } = await open(null);
+  await wander(p, 250, 7);
+  check(await p.evaluate(() => window.__csp) === 0, "Normale Benutzung (250 Schritte): keine Verstöße gegen die Inhaltsregeln (" + (await p.evaluate(() => window.__csp)) + ")");
   check(p.errors.length === 0, "… ohne Absturz " + p.errors.slice(0, 3).join(" | "));
   await ctx.close();
 }
