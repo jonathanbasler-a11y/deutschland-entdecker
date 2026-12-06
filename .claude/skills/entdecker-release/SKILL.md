@@ -26,6 +26,7 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
 - Zufallsabhängige Tests wurden hier mehrfach zur Falle. Ursache suchen, nie den Test abschalten:
   - Aufgaben mit Faktor 1 oder 11 haben keine 1×1-Aufgabe dahinter (Eltern-Tabelle Kopfrechnen).
   - Lange Aufgaben mit `white-space: nowrap` schoben auf dem Handy die Seite seitlich (Rechenblatt).
+  - Tippen bis zum Rundenende (Blitz in `e2e-devices`): Die Ergebnisseite erscheint unter dem Finger. Auf iPad hoch liegt die Ostsee über „Zur Startseite“, ein später Tipp führte weg. Vor dem Ende aufhören (Zeitbalken `#tm` prüfen).
 - Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Achtung: Mit fester Uhr steht auch `Date.now()` still, Countdowns mit `Date.now()` laufen dann nie ab. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`; Fokus: `warmup`, `warmSec`, `blockMs`, `breathMs`).
 - **Feste Daten in Tests laufen ab.** Version 30 blieb einen Tag hängen, weil `e2e-rechnen` den 1.12. als Testtermin eintrug. Ab dem 2.12. lag der Termin in der Vergangenheit, und der Countdown fehlte zu Recht. Termine im Test relativ setzen (heute + 21 Tage) oder die Uhr festsetzen. Kein Datum eintragen, das in absehbarer Zeit vorbei ist.
 
