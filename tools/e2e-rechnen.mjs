@@ -189,6 +189,10 @@ const setM = (p, obj) => p.evaluate((o) => Object.assign(window.__DE_M.M().set, 
   await p.waitForSelector(".mresults", { timeout: 8000 });
   check((await p.textContent(".score")).includes("richtig"), "Blitz endet nach Ablauf der Zeit");
   check((await R(p, "window.__DE_M.M().blitzBest")) >= 3, "Blitz-Rekord gespeichert");
+  // Tippsperre: Direkt nach dem Ende sind die Knöpfe gesperrt, danach wieder frei
+  check(await p.$$eval(".mresults button", (bs) => bs.length > 0 && bs.every((x) => x.disabled)), "Blitz: Ergebnis-Knöpfe kurz gesperrt");
+  await p.waitForFunction(() => [...document.querySelectorAll(".mresults button")].every((x) => !x.disabled), null, { timeout: 3000 });
+  check(true, "Blitz: Ergebnis-Knöpfe danach wieder frei");
   check(p.errors.length === 0, "keine Konsolenfehler " + p.errors.join(" | "));
   await ctx.close();
 }

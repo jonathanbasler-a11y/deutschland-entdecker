@@ -588,6 +588,7 @@
     app.innerHTML = `<div class="results mresults"><div class="card hero"><h1>${head}</h1><div class="score">${big}</div><p class="muted">${sub}</p>
       ${gains.length ? `<div class="gains">${gains.map((g) => `<div>${g}</div>`).join("")}</div>` : ""}${extra}</div>
       ${hint}${lists}<div class="row">${buttons}</div></div>`;
+    if (r.mode === "blitz") core.race.lock();
   }
 
   /* ================= Abzeichen ================= */
