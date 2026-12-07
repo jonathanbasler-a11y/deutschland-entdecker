@@ -23,6 +23,7 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
 ## Rotes CI
 - Zuerst das Log lesen: `gh api …/actions/jobs/<job_id>/logs | grep FAIL`. Die Job-IDs liefert `…/actions/runs/<run_id>/jobs`. Die GitHub-MCP-Werkzeuge (`get_job_logs` usw.) gibt es nicht mehr, nur `gh api` (REST).
 - **Einmal** wiederholen, um ein Zufallsproblem zu bestätigen. Ein zweiter Fehlschlag ist echt.
+- **Nur `deploy` rot, `test` grün:** Meldet `deploy-pages` „No artifacts named github-pages“ oder „Multiple artifacts named github-pages“, hat GitHub das Paket zu spät gemeldet (Vorfall in der Schwester-App, Dezember 2026). Dann **nicht** `rerun-failed-jobs` nutzen: Der Neustart lädt ein zweites Paket mit gleichem Namen hoch und scheitert an „Multiple artifacts“. Stattdessen einen frischen Lauf starten mit `gh api -X POST repos/jonathanbasler-a11y/deutschland-entdecker/actions/workflows/pages.yml/dispatches -f ref=main`, dann `test` und `deploy` dieses Laufs prüfen.
 - Zufallsabhängige Tests wurden hier mehrfach zur Falle. Ursache suchen, nie den Test abschalten:
   - Aufgaben mit Faktor 1 oder 11 haben keine 1×1-Aufgabe dahinter (Eltern-Tabelle Kopfrechnen).
   - Lange Aufgaben mit `white-space: nowrap` schoben auf dem Handy die Seite seitlich (Rechenblatt).
