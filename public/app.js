@@ -549,6 +549,14 @@
     html: () => B.raceHTML(totalXp(), pet().kind),
     setup(r, trace, ms) { r.ghost = B.ghostTrace(trace, ms); r.goal = B.raceGoal(r.ghost); r.trace = []; r.ahead = false; r.raceMs = ms; },
     hit(r) { (r.trace = r.trace || []).push(Date.now() - r.t0); },
+    // Tippsperre nach dem Zeitende: Die Ergebnisseite erscheint unter dem Finger. Ohne Sperre landet ein
+    // später Tipp auf ihren Knöpfen (iPad hoch: die Ostsee liegt über „Zur Startseite“).
+    lock() {
+      const ms = TEST.blitzLockMs != null ? TEST.blitzLockMs : 1000;
+      const btns = Array.from(document.querySelectorAll(".results button"));
+      btns.forEach((x) => { x.disabled = true; x.classList.add("waiting"); });
+      setTimeout(() => btns.forEach((x) => { x.disabled = false; x.classList.remove("waiting"); }), ms);
+    },
     update(r) {
       const t = Date.now() - r.t0, g = B.ghostAt(r.ghost, t), me = (r.trace || []).length;
       const a = $("#rme"), b = $("#rghost");
@@ -1571,6 +1579,7 @@
         return `<g class="num ${st}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${r.nums[it.id]}</text></g><text class="numlab ${st}" x="${tx}" y="${(LABEL_SHIFT[it.id] ? ty : y) + 36}">${esc(it.name)}</text>`;
       }).join("");
     }
+    if (r.mode === "blitz") race.lock();
   }
 
   /* ================= Eltern-Übersicht ================= */

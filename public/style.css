@@ -137,6 +137,7 @@ h1, h2, h3, p { margin: 0; }
 .btn { background: var(--sun); color: var(--sun-ink); font-weight: 800; font-size: 1.15rem; border-radius: 16px; padding: 14px 18px; min-height: 58px; border-bottom: 4px solid #c99200; }
 .btn.ghost { background: var(--panel2); color: var(--text); border-bottom-color: var(--line); }
 .btn[disabled] { opacity: .5; }
+.results .btn.waiting { opacity: .35; transition: opacity .3s; }
 .feedback { border-radius: 16px; padding: 12px 14px; font-weight: 700; line-height: 1.3; }
 .feedback.ok { background: #14664a; }
 .feedback.bad { background: #7a2a2a; }

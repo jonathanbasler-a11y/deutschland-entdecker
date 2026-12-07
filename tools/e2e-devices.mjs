@@ -137,8 +137,13 @@ for (const [name, w, h] of DEVICES) {
     await p.waitForTimeout(150);
   }
   await p.waitForSelector(".results", { timeout: 4000 }).catch(() => {});
+  // Tippsperre (Version 32): Ein später Tipp direkt nach dem Rundenende auf „Zur Startseite“ führt nicht weg
+  const homeBtn = await p.$('.results [data-act="home"]');
+  check(homeBtn && (await homeBtn.isDisabled()), `${name}: Ergebnis-Knöpfe nach Blitz nicht gesperrt`);
+  const hb = homeBtn && (await homeBtn.boundingBox());
+  if (hb) await p.touchscreen.tap(hb.x + hb.width / 2, hb.y + hb.height / 2).catch(() => {});
   await p.waitForTimeout(800);
-  check(await p.$(".results"), `${name}: Blitz endet nicht mit Ergebnis`);
+  check(await p.$(".results"), `${name}: Blitz endet nicht mit Ergebnis (oder später Tipp führte weg)`);
   await p.click('[data-act="home"]');
 
   // Entdecken und Ergebnis-Seiten ohne seitliches Scrollen
