@@ -85,7 +85,7 @@
   }
 
   const STEPS = [{ mode: "begriffe", name: "Wörter", icon: "📖" }, { mode: "lied", name: "Lied", icon: "🎵" }, { mode: "bedeutung", name: "Bedeutung", icon: "💡" }, { mode: "damals", name: "Damals", icon: "🏘️" }];
-  const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen", damals: "🏘️ Leben damals" };
+  const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen", damals: "🏘️ Leben damals", neu: "📜 Bibel und Reformation" };
   const hasBed = () => hasSong() && RL.bedSpecs(song()).length > 0;
   // ohne Liedtext: Lied und Bedeutung gehen nicht, dann Luther-Wissen
   const modeFor = (m) => (!MODES[m] ? "inhalt" : (m === "lied" && !hasSong()) || (m === "bedeutung" && !hasBed()) ? "inhalt" : m);
@@ -128,6 +128,7 @@
           ${hasBed() ? `<button class="mode big rc3" data-act="r-play" data-v="bedeutung"><span class="ico">💡</span><div><b>Was bedeutet das?</b><br><span>Was will das Lied mit dieser Zeile sagen?</span></div></button>` : ""}
           <button class="mode big rc4" data-act="r-woerter"><span class="ico">📖</span><div><b>Wichtige Wörter</b><br><span>Was ist ein Mönch, ein Papst, eine These …?</span></div></button>
           <button class="mode big rc5" data-act="r-play" data-v="inhalt">${picImg("thesen", "rmimg")}<div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, der Ablass, die Wartburg, die vier „sola“</span></div></button>
+          <button class="mode big rc8" data-act="r-play" data-v="neu">${picImg("wartburg", "rmimg")}<div><b>Bibel und Reformation <small class="rnew">neu</small></b><br><span>Lückentext „Martin und die Reformation“, Griechisch – Deutsch, Weihnachtsgeschichte</span></div></button>
           <button class="mode big rc6" data-act="r-play" data-v="damals">${picImg("damals", "rmimg")}<div><b>Leben damals</b><br><span>Wie lebten Kinder und Erwachsene zur Zeit Luthers?</span></div></button>
           <button class="mode big rc7" data-act="r-probe"><span class="ico">📝</span><div><b>Probe-Arbeit</b><br><span>${hasSong() ? "Lied und Inhalt" : "Inhalt"} gemischt, ohne Hilfe, mit Note zur Orientierung${last ? ` · zuletzt ${last.ok} von ${last.n}` : ""}</span></div></button>
         </div>
@@ -436,7 +437,7 @@
       <section class="card"><h2>Reli: Stand</h2><p class="muted">${s.total} Aufgaben · ${s.rounds} Runden · ${s.missionsDone} Trainingstage · ${weak} Aufgaben brauchen noch Übung.</p>
         ${probeRows ? `<table class="tbl"><thead><tr><th>Probe vom</th><th>Richtig</th><th>Note (Orientierung)</th></tr></thead><tbody>${probeRows}</tbody></table>` : `<p class="muted">Noch keine Probe-Arbeit.</p>`}</section>
       <section class="card"><h2>Einstellungen Reli</h2><div class="setgrid"><label for="r-date">Datum der Reli-Arbeit</label><input type="date" id="r-date" value="${esc(s.date)}"></div>
-        <p class="muted">Die Tagesmission hat 4 Etappen: wichtige Wörter (Mönch, Kloster, Papst, These, Kirchenbann, Ablassprediger, Pest …), das Lied (Zeilen, Lückenwörter, Reime), die Bedeutung einzelner Liedzeilen und das Leben damals (Zeit Luthers: Brunnen, kein Strom, Kinderarbeit, Schulgeld, Angst vor Gott als Richter; Leben in der Stadt im Mittelalter). Die Erklärungen und Fragen sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“, „Wer sagt das?“: Luther oder der Ablassprediger). Für „Was bedeutet das?“ sucht die App die passenden Stellen im eingefügten Liedtext. Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
+        <p class="muted">Die Tagesmission hat 4 Etappen: wichtige Wörter (Mönch, Kloster, Papst, These, Kirchenbann, Ablassprediger, Pest …), das Lied (Zeilen, Lückenwörter, Reime), die Bedeutung einzelner Liedzeilen und das Leben damals (Zeit Luthers: Brunnen, kein Strom, Kinderarbeit, Schulgeld, Angst vor Gott als Richter; Leben in der Stadt im Mittelalter). Die Erklärungen und Fragen sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“, „Wer sagt das?“: Luther oder der Ablassprediger, Lückentext „Martin und die Reformation“ mit Angst, Kirche, Wittenberg, Wartburg, Namen, Reformation, Luthers Übersetzung der Weihnachtsgeschichte aus dem Griechischen). Für „Was bedeutet das?“ sucht die App die passenden Stellen im eingefügten Liedtext. Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
   }
   function bindParents() {
     const s = RS();

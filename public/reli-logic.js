@@ -224,8 +224,8 @@
     C("latein", "In welcher Sprache schrieb Luther die vier Grundsätze (sola …)?", "Latein", ["Deutsch", "Englisch", "Griechisch"], "Latein war damals die Sprache der Gelehrten und der Kirche."),
     C("wieder", "Was hat Luther „wiederentdeckt“?", "Etwas, das schon immer in der Bibel stand", ["Einen alten Schatz", "Ein verlorenes Kloster", "Eine neue Sprache"], "Es stand schon immer in der Bibel, aber viele hatten es vergessen."),
     C("anzahl", "Wie viele Grundsätze mit „sola“ oder „solus“ gibt es im Lied?", "4", ["3", "5", "95"], "sola gratia, solus Christus, sola scriptura, sola fide."),
-    C("z_jahr", "⭐ Zusatzwissen: In welchem Jahr veröffentlichte Luther die 95 Thesen?", "1517", ["1417", "1617", "1715"], "1517. Daran erinnert der Reformationstag.", true),
-    C("z_stadt", "⭐ Zusatzwissen: In welcher Stadt war die Kirchentür mit den Thesen?", "Wittenberg", ["Rom", "Eisenach", "Berlin"], "In Wittenberg, an der Schlosskirche.", true),
+    C("z_jahr", "In welchem Jahr schlug Luther die 95 Thesen an?", "1517", ["1417", "1617", "1715"], "1517. Daran erinnert der Reformationstag."),
+    C("z_stadt", "In welcher Stadt war die Kirchentür mit den Thesen?", "Wittenberg", ["Rom", "Eisenach", "Berlin"], "In Wittenberg, an der Schlosskirche."),
     C("z_tag", "⭐ Zusatzwissen: An welchem Tag ist der Reformationstag?", "31. Oktober", ["24. Dezember", "1. Mai", "6. Januar"], "Am 31. Oktober erinnern evangelische Christen an Luthers Thesen.", true),
     C("ablass", "Was war ein Ablassbrief?", "Ein Zettel, den man kaufen konnte, damit einem Strafen für Sünden erlassen werden", ["Ein Brief des Kaisers an Luther", "Eine Seite aus der Bibel", "Eine Eintrittskarte für die Kirche"], "Luther fand: Gottes Liebe kann man nicht kaufen."),
     C("ablassgeld", "Wofür wollte der Papst das Geld aus den Ablassbriefen haben?", "Für den Bau des Petersdoms in Rom", ["Für Brot für die Armen", "Für eine neue Bibel auf Deutsch", "Für Luthers Kloster"], "Mit dem Ablassgeld sollte der Petersdom, eine riesige Kirche in Rom, bezahlt werden."),
@@ -233,6 +233,31 @@
     C("angst", "Luther sagte: Gott liebt die Menschen. Was folgt daraus für die Menschen?", "Wer das glaubt, muss keine Angst haben.", ["Man muss Gott Geld bezahlen.", "Man muss jeden Tag in die Kirche.", "Man muss Angst vor Gott haben."], "Gottes Liebe ist ein Geschenk. Wer ihm vertraut, kann ohne Angst leben."),
     C("prediger", "Was sagte der Ablassprediger über Reue?", "Es ist egal, ob dir deine Fehler leidtun. Hauptsache, du bezahlst.", ["Du musst deine Fehler ehrlich bereuen.", "Du musst Gott um Vergebung bitten.", "Du musst es bei den Menschen wiedergutmachen."], "Genau das fand Luther falsch: Vergebung kann man nicht kaufen."),
   ];
+  // Luther übersetzt die Weihnachtsgeschichte aus dem Griechischen (Lukas 2,7); Wortliste wie in der Bibel
+  const GR = [["καὶ", "und"], ["ἔτεκεν", "sie gebar"], ["τὸν", "den"], ["υἱὸν", "Sohn"], ["αὐτῆς", "ihren"], ["πρωτότοκον", "erstgeborenen"], ["ἐσπαργάνωσεν", "wickelte in Windeln"], ["αὐτὸν", "ihn"], ["ἀνέκλινεν", "legte"], ["ἐν", "in"], ["φάτνῃ", "Krippe"]];
+  const GR_Q = [1, 3, 5, 6, 8, 10]; // diese Wörter werden einzeln abgefragt
+  const LUKAS = ["Und sie gebar", "ihren ersten Sohn", "und wickelte ihn in Windeln", "und legte ihn in eine Krippe."];
+  // Lückentext „Martin und die Reformation“ in eigenen Worten; Wörter wie im Kasten auf dem Arbeitsblatt
+  const RLUECKE = [
+    ["Martin wollte, dass die Menschen keine ＿＿＿ mehr vor einem strafenden Gott haben.", "Angst"],
+    ["In seinen 95 Vorschlägen (Thesen) forderte Martin die ＿＿＿ auf, sich zu verändern.", "Kirche"],
+    ["1517 schlug er die Thesen an die Schlosskirche in der Stadt ＿＿＿.", "Wittenberg"],
+    ["Martin musste fliehen und versteckte sich auf der ＿＿＿.", "Wartburg"],
+    ["Dort lebte er unter einem falschen ＿＿＿.", "Namen"],
+    ["Die ＿＿＿ breitete sich auch in anderen Ländern aus. Daraus entstand eine neue Kirche.", "Reformation"],
+  ];
+  const RL_WORDS = RLUECKE.map((x) => x[1]);
+  CHOICE.push(
+    C("griech", "Aus welcher Sprache übersetzte Luther das Neue Testament ins Deutsche?", "Aus dem Griechischen", ["Aus dem Englischen", "Aus dem Französischen", "Aus dem Italienischen"], "Das Neue Testament wurde zuerst auf Griechisch geschrieben."),
+    C("lukas", "In welchem Buch der Bibel steht die Weihnachtsgeschichte mit der Krippe?", "Im Buch Lukas", ["Im Buch Mose", "Im Buch Jona", "Im Buch der Psalmen"], "Im Lukas-Evangelium, Kapitel 2."),
+    C("lukassatz", "Wie übersetzte Luther diesen Satz aus der Weihnachtsgeschichte?", "Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine Krippe.", ["Und sie fand einen Stern und folgte ihm bis nach Bethlehem.", "Und die Hirten sangen ein Lied und gingen nach Hause.", "Und der Engel sprach: Fürchtet euch nicht!"], "Lukas 2,7: Maria bekommt Jesus und legt ihn in eine Krippe."),
+    C("reform", "Was bedeutet „Reformation“?", "Die Erneuerung der Kirche", ["Ein neues Gebäude für den Papst", "Ein Fest im Sommer", "Eine Burg in Thüringen"], "Die Kirche sollte sich verändern und erneuern."),
+    C("entsetzt", "Wie fanden der Papst, die Kardinäle und die Priester Luthers Vorschläge?", "Sie waren entsetzt und wollten, dass er alles zurücknimmt.", ["Sie freuten sich und lobten ihn.", "Sie haben sie gar nicht gelesen.", "Sie schenkten ihm die Wartburg."], "Er sollte zugeben, dass er sich geirrt hat. Aber Martin weigerte sich."),
+    C("neukirche", "Was brachte die Reformation schließlich hervor?", "Eine neue Kirche, die evangelische Kirche", ["Einen neuen Kaiser", "Ein neues Kloster in Rom", "Eine neue Sprache"], "Aus der Reformation entstand die evangelische Kirche."),
+    C("unterst", "Wie reagierten viele Menschen auf Martins Vorschläge?", "Sie griffen sie auf und unterstützten ihn.", ["Sie lachten ihn aus.", "Sie verbrannten alle Bibeln.", "Sie zogen nach Rom."], "Viele Menschen unterstützten Martin, auch in anderen Ländern."),
+    C("z_urtext", "⭐ Zusatzwissen: Warum übersetzte Luther aus dem Griechischen und nicht aus dem Lateinischen?", "Griechisch war die Sprache, in der das Neue Testament zuerst aufgeschrieben wurde.", ["Weil er kein Latein konnte.", "Weil der Papst es verboten hatte.", "Weil Griechisch kürzer ist."], "So kam er dem ursprünglichen Text am nächsten.", true),
+  );
+  GR_Q.forEach((i, k) => CHOICE.push(C("gr" + i, `Was heißt das griechische Wort „${GR[i][0]}“ auf Deutsch?`, GR[i][1], [1, 2, 3].map((d) => GR[GR_Q[(k + d) % GR_Q.length]][1]), `„${GR[i][0]}“ heißt „${GR[i][1]}“.`)));
   // die vier Grundsätze: Bedeutung erkennen und umgekehrt
   SOLI.forEach((x, i) => {
     CHOICE.push(C("sm_" + i, `Was bedeutet „${x.la}“?`, `${x.de}: ${x.mean}`, SOLI.filter((y) => y !== x).map((y) => `${y.de}: ${y.mean}`), `${x.la} = ${x.de}.`));
@@ -276,6 +301,14 @@
     T("Luther sagte: Gottes Liebe muss man sich nicht mit guten Taten verdienen.", true),
     T("Luther sagte: Wer nicht bezahlt, kommt nicht in den Himmel.", false),
     T("Der Ablassprediger sagte: Am wichtigsten ist, dass dir deine Fehler leidtun.", false),
+    T("Viele Menschen unterstützten Martin und seine Vorschläge.", true),
+    T("Die Reformation brachte eine neue Kirche hervor.", true),
+    T("Das Neue Testament wurde zuerst auf Griechisch geschrieben.", true),
+    T("Die Weihnachtsgeschichte steht im Buch Lukas.", true),
+    T("Luther übersetzte das Neue Testament aus dem Englischen.", false),
+    T("Martin wollte, dass die Menschen mehr Angst vor Gott haben.", false),
+    T("Auf der Wartburg lebte Martin unter seinem echten Namen.", false),
+    T("Die Reformation blieb nur in der Stadt Wittenberg.", false),
   ];
   const W = (id, q, accept, tip, explain, z, others) => ({ id, type: "write", q, accept, tip, explain, z: !!z, others: others || [] });
   const LAT = ["gratia", "Christus", "scriptura", "fide"];
@@ -296,8 +329,10 @@
     W("w_christ", "Solus ＿＿＿ heißt: allein Christus.", ["Christus"], "Ein anderer Name für Jesus.", "solus Christus.", false, LAT.filter((x) => x !== "Christus")),
     W("w_peter", "Für den Bau welcher Kirche in Rom war das Ablassgeld? Für den Peters…", ["dom", "Petersdom"], "Eine große Kirche heißt auch Dom.", "Für den Petersdom."),
     W("w_ablass", "Was verkaufte der Ablassprediger? Ablass…", ["brief", "briefe", "Ablassbrief", "Ablassbriefe"], "Ein Stück Papier, wie ein Brief.", "Ablassbriefe."),
-    W("z_w_jahr", "⭐ Zusatzwissen: In welchem Jahr kamen die 95 Thesen? (Zahl)", ["1517"], "15…", "1517.", true),
-    W("z_w_stadt", "⭐ Zusatzwissen: In welcher Stadt hängte Luther die Thesen auf?", ["Wittenberg", "Lutherstadt Wittenberg"], "Sie fängt mit W an.", "In Wittenberg.", true),
+    W("w_krippe", "Welches Wort fehlt? „Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine ＿＿＿.“", ["Krippe"], "Ein Futtertrog für Tiere im Stall.", "… und legte ihn in eine Krippe."),
+    W("w_griech", "Aus welcher Sprache übersetzte Luther das Neue Testament?", ["Griechisch", "aus dem Griechischen", "Griechischen"], "Die Sprache der alten Griechen.", "Aus dem Griechischen."),
+    W("z_w_jahr", "In welchem Jahr kamen die 95 Thesen? (Zahl)", ["1517"], "15…", "1517."),
+    W("z_w_stadt", "In welcher Stadt hängte Luther die Thesen auf?", ["Wittenberg", "Lutherstadt Wittenberg"], "Sie fängt mit W an.", "In Wittenberg."),
   ];
   const LIFE = ["Luther lebt als Mönch im Kloster.", "Er schlägt 95 Thesen an die Kirchentür.", "Er bekommt Ärger mit dem Papst und dem Kaiser.", "Er versteckt sich als Junker Jörg auf der Wartburg.", "Er übersetzt die Bibel ins Deutsche."];
   const SELF = [
@@ -430,8 +465,13 @@
     B("Handwerker", "Jemand, der mit den Händen Dinge herstellt, zum Beispiel ein Bäcker, ein Schmied oder ein Schuster.", ["Handwerk"]),
     B("Mittelalter", "Die Zeit vor etwa 1500 bis 500 Jahren, mit Burgen, Rittern und Klöstern. Luther lebte am Ende dieser Zeit."),
     B("Hölle", "Ein Ort der Strafe nach dem Tod. Davor hatten die Menschen damals große Angst."),
-    B("Reformation", "Die Erneuerung der Kirche, die mit Luther anfing. Daraus entstand die evangelische Kirche.", [], true),
+    B("Reformation", "Die Erneuerung der Kirche, die mit Luther anfing. Daraus entstand die evangelische Kirche."),
     B("Ablassbrief", "Ein Zettel, den man damals kaufen konnte, damit einem Strafen für Sünden erlassen werden.", ["Ablass"]),
+    B("Griechisch", "Die Sprache, in der das Neue Testament zuerst geschrieben wurde. Luther übersetzte es aus dem Griechischen ins Deutsche."),
+    B("Neues Testament", "Der zweite Teil der Bibel. Darin stehen die Geschichten von Jesus, zum Beispiel die Weihnachtsgeschichte.", ["Testament"]),
+    B("Kardinal", "Ein sehr wichtiger Mann der Kirche. Die Kardinäle helfen dem Papst und wählen einen neuen Papst.", ["Kardinäle"]),
+    B("Priester", "Ein Mann der Kirche, der Gottesdienste feiert und sich um die Menschen in der Gemeinde kümmert.", ["Pfarrer"]),
+    B("Weihnachtsgeschichte", "Die Geschichte von der Geburt Jesu im Stall in Bethlehem. Sie steht im Buch Lukas in der Bibel.", ["Weihnachten"]),
   ];
   function begriffSpecs(opt) {
     const o = opt || {}, out = [];
@@ -506,9 +546,14 @@
     specs.push({ kind: "soli", v: 0, key: "c:soli0", g: 1, cat: "match" }, { kind: "soli", v: 1, key: "c:soli1", g: 1, cat: "match" });
     WER.forEach((x, i) => specs.push({ kind: "wer", i, key: "c:wer" + i, g: x.m ? 1.5 : 1, cat: "wer" }));
     specs.push({ kind: "wsort", v: 0, key: "c:wsort0", g: 1, cat: "match" }, { kind: "wsort", v: 1, key: "c:wsort1", g: 1, cat: "match" });
+    specs.push({ kind: "lukas", key: "c:lukasorder", g: 1, cat: "order", neu: true }, { kind: "grm", v: 0, key: "c:grm0", g: 1, cat: "match", neu: true }, { kind: "grm", v: 1, key: "c:grm1", g: 1, cat: "match", neu: true });
+    RLUECKE.forEach((x, i) => specs.push({ kind: "rl", i, key: "c:rl" + i, g: 1.3, cat: "luecke", neu: true }));
+    specs.push({ kind: "rlm", v: 0, key: "c:rlm0", g: 1, cat: "match", neu: true }, { kind: "rlm", v: 1, key: "c:rlm1", g: 1, cat: "match", neu: true });
     if (!o.noSelf) for (const s of SELF) specs.push({ kind: "s", id: s.id, key: "c:" + s.id, g: 1, cat: "self" });
+    for (const x of specs) if (NEU.has(x.key)) x.neu = true;
     return specs;
   }
+  const NEU = new Set(["c:griech", "c:lukas", "c:lukassatz", "c:reform", "c:entsetzt", "c:neukirche", "c:unterst", "c:z_urtext", "c:w_krippe", "c:w_griech", "c:z_jahr", "c:z_stadt"].concat(GR_Q.map((i) => "c:gr" + i)));
   // 3 Aussagen, mindestens eine stimmt und eine stimmt nicht
   function tfTask(list, base, r) {
     const t = L.shuffle(list.filter((x) => x.v), r)[0], f = L.shuffle(list.filter((x) => !x.v), r)[0];
@@ -546,6 +591,19 @@
       const field = spec.v === 0 ? "de" : "mean";
       return Object.assign(base, { type: "match", q: spec.v === 0 ? "Was heißt das auf Deutsch? Ordne zu." : "Was bedeutet das? Ordne zu.", left: left.map((x) => x.la), right: right.map((x) => x[field]), ans: left.map((x) => [right.indexOf(x)]), tip: "„fide“ klingt wie „Vertrauen“, „scriptura“ wie „Schrift“, „gratia“ wie „gratis“: geschenkt.", explain: SOLI.map((x) => `${x.la} = ${x.de}`).join(" · ") });
     }
+    if (spec.kind === "lukas") return Object.assign(base, { type: "order", q: "Luther übersetzte die Weihnachtsgeschichte (Lukas 2,7) aus dem Griechischen. Bring seinen Satz in die richtige Reihenfolge.", items: LUKAS.slice(), pool: L.shuffle(LUKAS, r), tip: "Zuerst wird das Kind geboren, dann gewickelt, dann in die Krippe gelegt.", explain: LUKAS.join(" ") });
+    if (spec.kind === "grm") {
+      const pick4 = L.shuffle(spec.v === 0 ? GR_Q.map((i) => GR[i]) : GR, r).slice(0, 4), right = L.shuffle(pick4, r);
+      return Object.assign(base, { type: "match", q: "Griechisch – Deutsch: Was heißt das? Ordne zu.", left: pick4.map((x) => x[0]), right: right.map((x) => x[1]), ans: pick4.map((x) => [right.indexOf(x)]), tip: "Denk an den Satz: Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine Krippe.", explain: pick4.map((x) => `${x[0]} = ${x[1]}`).join(" · ") });
+    }
+    if (spec.kind === "rl") {
+      const [sent, word] = RLUECKE[spec.i];
+      return Object.assign(base, { type: "write", q: "Martin und die Reformation: Welches Wort fehlt? (Wittenberg, Namen, Angst, Reformation, Kirche, Wartburg)", quote: [sent], accept: [word].concat(word === "Namen" ? ["Name"] : []), others: RL_WORDS.filter((w) => w !== word), tip: word === "Kirche" || word === "Reformation" ? "Die Kirche soll sich verändern. Die Reformation (die Erneuerung) breitet sich aus." : "Lies den ganzen Satz. Welches Wort aus dem Kasten passt?", explain: sent.replace("＿＿＿", word) });
+    }
+    if (spec.kind === "rlm") {
+      const rows = L.shuffle(RLUECKE.slice(spec.v * 3, spec.v * 3 + 3), r), right = L.shuffle(RL_WORDS, r);
+      return Object.assign(base, { type: "match", q: "Martin und die Reformation: Welches Wort passt in die Lücke? Ordne zu.", left: rows.map((x) => x[0]), right, ans: rows.map((x) => [right.indexOf(x[1])]), tip: "Die Kirche soll sich verändern. Die Reformation (die Erneuerung) breitet sich aus.", explain: rows.map((x) => x[0].replace("＿＿＿", x[1])).join(" ") });
+    }
     if (spec.kind === "s") {
       const s = SELF.find((x) => x.id === spec.id);
       return Object.assign(base, { type: "self", q: s.q, model: s.model, tip: "", explain: "" });
@@ -569,7 +627,7 @@
   }
   const LIED_W = { first: 1, next: 3, gap: 3, line: 1, where: 1, order: 1.5, recite: 0, rhyme: 1.5, rgap: 1.5 };
   const BEG_W = { bdef: 2, bterm: 1.5, bwrite: 1 };
-  const INH_W = { choice: 3, tf: 1.5, write: 2, order: 1, match: 1, wer: 1.5, self: 0.6 };
+  const INH_W = { choice: 3, tf: 1.5, write: 2, order: 1, match: 1, wer: 1.5, self: 0.6, luecke: 1.5 };
   const DAM_W = { choice: 3, tf: 1.5, write: 1.5, match: 1, self: 0.6 };
   function build(specs, make, n, stats, recent, rnd, typeW) {
     specs = specs.filter((s) => !typeW || typeW[s.cat || s.kind] !== 0);
@@ -606,7 +664,8 @@
       const d = Math.min(bedSpecs(m).length, Math.ceil((n - 1) * 0.6));
       out = L.shuffle(bed(d).concat(inh(n - 1 - d, { noSelf: true })), r);
       out.push(o.noRecite ? inh(1, { noSelf: true })[0] : recite());
-    } else if (mode === "begriffe") out = beg(n);
+    } else if (mode === "neu") out = build(inhaltSpecs({ noSelf: true }).filter((x) => x.neu), (x) => inhaltTask(x, r), n, stats, recent, r, Object.assign({}, INH_W, { luecke: 3 }));
+    else if (mode === "begriffe") out = beg(n);
     else if (mode === "damals") out = dam(n);
     else out = inh(n);
     // keine Aufgabe doppelt
@@ -646,7 +705,7 @@
     return "";
   }
 
-  const api = { rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD, WER, damalsSpecs, damalsTask, DCHOICE, DTF, DWRITE, DMATCH, DSELF };
+  const api = { GR, LUKAS, RLUECKE, rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD, WER, damalsSpecs, damalsTask, DCHOICE, DTF, DWRITE, DMATCH, DSELF };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEReli = api;
 })(typeof self !== "undefined" ? self : this);

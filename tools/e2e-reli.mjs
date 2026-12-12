@@ -80,7 +80,7 @@ check(txt.includes("Liedtext fehlt noch") && txt.includes("Eltern-Übersicht") &
 check(/Reli-Arbeit in|Reli-Arbeit!/.test(await p.textContent(".top")) || (await RS()).date < "2026-12-12", "Countdown zur Reli-Arbeit");
 check((await wide()) <= 1, "iPad quer: Reli-Startseite ohne seitliches Scrollen");
 // Reiter: das neueste Fach zuerst, Deutschland ganz rechts
-check((await p.$$eval(".subj", (b) => b.map((x) => x.dataset.v))).join(",") === "reli,focus,kompass,math,de", "Fach-Reiter: Reli, Fokus, Kompass, Kopfrechnen, Deutschland");
+check((await p.$$eval(".subj", (b) => b.map((x) => x.dataset.v))).join(",") === "musik,reli,focus,kompass,math,de", "Fach-Reiter: Musik, Reli, Fokus, Kompass, Kopfrechnen, Deutschland");
 // Bilder: Luther-Porträt oben, Bilderleiste, Großansicht mit Quelle; alle Bilder laden
 await p.waitForFunction(() => [...document.querySelectorAll(".rhome img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
 check(await p.$$eval(".rhome img", (l) => l.length >= 8 && l.every((i) => i.naturalWidth > 0)), "Luther-Bilder geladen (Porträt, Bilderleiste, Knöpfe)");
@@ -111,12 +111,23 @@ check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Leben damal
 await p.click('[data-act="home"]');
 await p.waitForSelector(".rhome");
 
+// 2c) Bibel und Reformation (neu): Lückentext, Griechisch, Weihnachtsgeschichte; alter Stand bleibt
+const beforeNeu = await RS();
+await p.click('[data-act="r-play"][data-v="neu"]');
+await p.waitForSelector(".rgame");
+for (let k = 0; k < 4; k++) { const c = await cur(); if (!c) break; check(c.area === "inhalt" && /^c:(rl|rlm|gr|grm|lukas|griech|reform|entsetzt|neukirche|unterst|z_urtext|w_krippe|w_griech|z_jahr|z_stadt)/.test(c.key), "Bibel und Reformation: " + c.key); await solve(); }
+await p.waitForSelector(".kresults");
+const afterNeu = await RS();
+check(Object.keys(beforeNeu.stats).every((k) => afterNeu.stats[k] && afterNeu.stats[k].n >= beforeNeu.stats[k].n) && afterNeu.xp > beforeNeu.xp, "Bibel und Reformation: alter Lernstand bleibt, neue Punkte dazu");
+await p.click('[data-act="home"]');
+await p.waitForSelector(".rhome");
+
 // 3) Liedtext in der Eltern-Übersicht einfügen (mit eingeschleustem HTML)
 await openParents();
 await p.click('.ptabs [data-v="reli"]');
 await p.waitForSelector("#r-lyrics");
 check((await p.textContent(".parents")).includes("urheberrechtlich geschützt"), "Eltern: Hinweis, warum der Text eingefügt werden muss");
-check(!!(await p.$('.parents [data-act="backup"]')) && (await p.$$eval(".ptabs .segbtn", (b) => b[0].dataset.v)) === "reli", "Eltern: Sicherung auch im Reli-Reiter, Reli-Reiter vorn");
+check(!!(await p.$('.parents [data-act="backup"]')) && (await p.$$eval(".ptabs .segbtn", (b) => b[1].dataset.v)) === "reli", "Eltern: Sicherung auch im Reli-Reiter, Reli-Reiter vorn (nach Musik)");
 await p.fill("#r-title", "Das Leuchtturm-Lied");
 await p.fill("#r-lyrics", SONG);
 await p.click("#r-save");
