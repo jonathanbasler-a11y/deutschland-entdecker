@@ -494,7 +494,7 @@
     const d = BEDEUTUNG.find((x) => x.id === spec.id), quote = d && findQuote(m, d);
     if (!quote) return null;
     const wrong = [d.w].concat(L.shuffle(BEDEUTUNG.filter((x) => x.top !== d.top), r).slice(0, 2).map((x) => x.a));
-    return choice(r, { key: spec.key, area: "bedeutung", q: "Was bedeutet diese Stelle im Lied?", quote, tip: "Lies die Zeile langsam. Was will das Lied über Luther sagen?", explain: d.a }, d.a, wrong);
+    return choice(r, { key: spec.key, area: "bedeutung", top: d.top, q: "Was bedeutet diese Stelle im Lied?", quote, tip: "Lies die Zeile langsam. Was will das Lied über Luther sagen?", explain: d.a }, d.a, wrong);
   }
 
   function inhaltSpecs(opt) {

@@ -49,6 +49,41 @@
     { xp: 0, name: "Neugierig" }, { xp: 100, name: "Thesen-Leser" }, { xp: 300, name: "Kirchentür-Kenner" },
     { xp: 600, name: "Wartburg-Wächter" }, { xp: 1000, name: "Bibel-Übersetzer" }, { xp: 1600, name: "Luther-Profi" },
   ];
+  /* ================= Bilder (alle gemeinfrei, Quelle: Wikimedia Commons) ================= */
+  const PICS = {
+    luther: { src: "img/luther.jpg", t: "Martin Luther", by: "Lucas Cranach der Ältere, 1528", text: "So sah Luther aus, als er etwa 45 Jahre alt war. Sein Freund, der Maler Lucas Cranach, hat ihn oft gemalt." },
+    moench: { src: "img/moench.jpg", t: "Luther als Mönch", by: "Lucas Cranach der Ältere, Kupferstich 1520", text: "Luther lebte als Mönch im Kloster. Man erkennt es an der Kutte und am kahl geschorenen Kopf mit dem Haarkranz." },
+    thesen: { src: "img/thesen.jpg", t: "Die 95 Thesen", by: "Ferdinand Pauwels, 1872", text: "Luther schlägt seine Thesen an die Kirchentür. Alle sollen lesen können, was er herausgefunden hat. Der Maler hat sich die Szene später so vorgestellt." },
+    worms: { src: "img/worms.jpg", t: "Dazu stehe ich", by: "Anton von Werner, 1877", text: "Luther steht vor dem Kaiser und vielen mächtigen Männern. Er soll alles zurücknehmen. Aber er bleibt bei seiner Meinung." },
+    joerg: { src: "img/joerg.jpg", t: "Junker Jörg", by: "Lucas Cranach der Ältere, um 1521", text: "Im Versteck ließ Luther sich Haare und Bart wachsen und nannte sich Junker Jörg. So erkannte ihn niemand." },
+    wartburg: { src: "img/wartburg.jpg", t: "Die Wartburg", by: "Foto um 1895", text: "Auf dieser Burg in Thüringen versteckte sich Luther. Hier übersetzte er die Bibel ins Deutsche." },
+    damals: { src: "img/kinderspiele.jpg", t: "Kinder damals", by: "Pieter Bruegel der Ältere, 1560", text: "So spielten Kinder vor fast 500 Jahren, ungefähr zur Zeit Luthers: mit Reifen, Kreiseln, Stelzen und Fangen. Viele mussten aber auch schon arbeiten." },
+  };
+  const GALLERY = ["moench", "thesen", "worms", "joerg", "wartburg", "damals"];
+  const TOP_PIC = { leben: "moench", thesen: "thesen", lehre: "luther", streit: "worms", versteck: "joerg", bibel: "wartburg" };
+  function picFor(t) {
+    if (t.area === "damals") return "damals";
+    if (t.area === "bedeutung") return TOP_PIC[t.top] || null;
+    if (t.area === "lied" || t.type === "self") return null;
+    const txt = t.q + " " + (t.quote || []).join(" ");
+    if (/These|Kirchentür/.test(txt)) return "thesen";
+    if (/Jörg|Versteck|versteckte/.test(txt)) return "joerg";
+    if (/Wartburg|übersetz|Bibel/.test(txt)) return "wartburg";
+    if (/Kaiser|stehe ich|zurücknehmen|Kirchenbann|Prozess/.test(txt)) return "worms";
+    if (/Mönch|Kloster/.test(txt)) return "moench";
+    return null;
+  }
+  const picImg = (id, cls) => { const P = PICS[id]; return P ? `<img class="${cls}" src="${P.src}" alt="${esc(P.t)}" loading="lazy" decoding="async">` : ""; };
+  let picView = "luther";
+  function renderBild() {
+    const P = PICS[picView] || PICS.luther, i = GALLERY.indexOf(picView);
+    const nav = (d) => GALLERY[(i + d + GALLERY.length) % GALLERY.length];
+    app.innerHTML = `<div class="results rbild"><div class="gbar"><button class="icon-btn" data-act="home" aria-label="Zurück">←</button><h1 style="flex:1">${esc(P.t)}</h1></div>
+      <section class="card"><figure class="rfig">${picImg(picView, "rbig")}<figcaption>${esc(P.by)} · gemeinfrei (Wikimedia Commons)</figcaption></figure>
+        <p class="rbtext">${esc(P.text)} <button class="icon-btn rsay" data-act="r-saybild" aria-label="Vorlesen">🔊</button></p>
+        ${i >= 0 ? `<div class="row"><button class="btn ghost" data-act="r-bild" data-v="${nav(-1)}">← Bild davor</button><span class="muted">${i + 1} von ${GALLERY.length}</span><button class="btn" data-act="r-bild" data-v="${nav(1)}">Nächstes Bild →</button></div>` : ""}</section></div>`;
+  }
+
   const STEPS = [{ mode: "begriffe", name: "Wörter", icon: "📖" }, { mode: "lied", name: "Lied", icon: "🎵" }, { mode: "bedeutung", name: "Bedeutung", icon: "💡" }, { mode: "damals", name: "Damals", icon: "🏘️" }];
   const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen", damals: "🏘️ Leben damals" };
   const hasBed = () => hasSong() && RL.bedSpecs(song()).length > 0;
@@ -82,16 +117,19 @@
     const last = s.probes.slice(-1)[0];
     app.innerHTML = `${core.header({ title: "Reli", ranks: RANKS, xp: s.xp, chips: chips() })}
       <div class="home rhome">
-        <div class="rleft"><section class="card mission"><h2>Heute: ${esc(songTitle())}</h2>${done ? "" : pathHtml(step)}${btn}</section>
+        <div class="rleft">
+        <button class="card rhero" data-act="r-bild" data-v="luther">${picImg("luther", "rhimg")}<span class="rhtxt"><small>Gemalt von Lucas Cranach, 1528</small><b>Martin Luther</b><span>1483–1546 · Mönch, Professor, Bibel-Übersetzer</span></span></button>
+        <section class="card mission"><h2>Heute: ${esc(songTitle())}</h2>${done ? "" : pathHtml(step)}${btn}</section>
+        <section class="card rgal"><h2>🖼️ Luthers Leben in Bildern</h2><div class="rstrip">${GALLERY.map((id, i) => `<button class="rthumb" data-act="r-bild" data-v="${id}">${picImg(id, "")}<span><i>${i + 1}</i>${esc(PICS[id].t)}</span></button>`).join("")}</div><p class="muted">Tippe auf ein Bild. Alle Bilder sind alte Gemälde oder Fotos ohne Urheberrecht.</p></section>
         ${noSong}</div>
         <div class="right">
-          ${hasSong() ? `<button class="mode big" data-act="r-text"><span class="ico">📜</span><div><b>Liedtext ansehen</b><br><span>Lesen, vorlesen lassen, mit Anfangsbuchstaben üben</span></div></button>
-          <button class="mode big" data-act="r-play" data-v="lied"><span class="ico">🎵</span><div><b>Lied üben</b><br><span>Zeilen, Lückenwörter und Reime</span></div></button>` : ""}
-          ${hasBed() ? `<button class="mode big" data-act="r-play" data-v="bedeutung"><span class="ico">💡</span><div><b>Was bedeutet das?</b><br><span>Was will das Lied mit dieser Zeile sagen?</span></div></button>` : ""}
-          <button class="mode big" data-act="r-woerter"><span class="ico">📖</span><div><b>Wichtige Wörter</b><br><span>Was ist ein Mönch, ein Papst, eine These …?</span></div></button>
-          <button class="mode big" data-act="r-play" data-v="inhalt"><span class="ico">⛪</span><div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, der Ablass, die Wartburg, die vier „sola“</span></div></button>
-          <button class="mode big" data-act="r-play" data-v="damals"><span class="ico">🏘️</span><div><b>Leben damals</b><br><span>Wie lebten Kinder und Erwachsene zur Zeit Luthers?</span></div></button>
-          <button class="mode big" data-act="r-probe"><span class="ico">📝</span><div><b>Probe-Arbeit</b><br><span>${hasSong() ? "Lied und Inhalt" : "Inhalt"} gemischt, ohne Hilfe, mit Note zur Orientierung${last ? ` · zuletzt ${last.ok} von ${last.n}` : ""}</span></div></button>
+          ${hasSong() ? `<button class="mode big rc1" data-act="r-text"><span class="ico">📜</span><div><b>Liedtext ansehen</b><br><span>Lesen, vorlesen lassen, mit Anfangsbuchstaben üben</span></div></button>
+          <button class="mode big rc2" data-act="r-play" data-v="lied"><span class="ico">🎵</span><div><b>Lied üben</b><br><span>Zeilen, Lückenwörter und Reime</span></div></button>` : ""}
+          ${hasBed() ? `<button class="mode big rc3" data-act="r-play" data-v="bedeutung"><span class="ico">💡</span><div><b>Was bedeutet das?</b><br><span>Was will das Lied mit dieser Zeile sagen?</span></div></button>` : ""}
+          <button class="mode big rc4" data-act="r-woerter"><span class="ico">📖</span><div><b>Wichtige Wörter</b><br><span>Was ist ein Mönch, ein Papst, eine These …?</span></div></button>
+          <button class="mode big rc5" data-act="r-play" data-v="inhalt">${picImg("thesen", "rmimg")}<div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, der Ablass, die Wartburg, die vier „sola“</span></div></button>
+          <button class="mode big rc6" data-act="r-play" data-v="damals">${picImg("damals", "rmimg")}<div><b>Leben damals</b><br><span>Wie lebten Kinder und Erwachsene zur Zeit Luthers?</span></div></button>
+          <button class="mode big rc7" data-act="r-probe"><span class="ico">📝</span><div><b>Probe-Arbeit</b><br><span>${hasSong() ? "Lied und Inhalt" : "Inhalt"} gemischt, ohne Hilfe, mit Note zur Orientierung${last ? ` · zuletzt ${last.ok} von ${last.n}` : ""}</span></div></button>
         </div>
       </div>`;
   }
@@ -175,7 +213,8 @@
     const it = r.q[r.i], t = it.t;
     r.cur = t; r.attempt = 0; r.lock = false; r.wait = false; r.sel = t.type === "match" ? t.left.map(() => []) : []; r.order = []; r.selfStage = 0; r.selfText = "";
     $("#kcard").classList.remove("good", "badc");
-    $("#kq").innerHTML = `<p class="kqt">${esc(t.q)}</p>${t.quote ? `<blockquote class="rquote">${t.quote.map((l) => `<span>${esc(l)}</span>`).join("")}</blockquote>` : ""}${t.z ? `<p class="muted">Steht nicht im Lied, ist aber gut zu wissen.</p>` : ""}`;
+    const pic = picFor(t);
+    $("#kq").innerHTML = `${pic ? picImg(pic, "rqimg") : ""}<p class="kqt">${esc(t.q)}</p>${t.quote ? `<blockquote class="rquote">${t.quote.map((l) => `<span>${esc(l)}</span>`).join("")}</blockquote>` : ""}${t.z ? `<p class="muted">Steht nicht im Lied, ist aber gut zu wissen.</p>` : ""}`;
     if (it.repeat) fb("hint", "Die kennst du schon von eben. Jetzt klappt's!"); else fb();
     drawAnswer();
     updateBar();
@@ -427,6 +466,8 @@
       case "r-probe": startProbe(); break;
       case "r-text": go("r-text"); break;
       case "r-woerter": go("r-woerter"); break;
+      case "r-bild": if (PICS[v]) { picView = v; go("r-bild"); window.scrollTo(0, 0); } break;
+      case "r-saybild": { const P = PICS[picView]; if (P) core.say(P.t + ". " + P.text); break; }
       case "r-sayw": { const w = RL.BEGRIFFE[+v]; if (w) core.say(w.t + ". " + w.d); break; }
       case "r-tmode": textMode = ["ganz", "abc", "zu"].includes(v) ? v : "ganz"; renderText(); break;
       case "r-reveal": { const [si, i] = String(v).split(":").map(Number), sec = song().sections[si]; if (sec && sec.lines[i] != null && b) { const p = document.createElement("p"); p.className = "rline shown"; p.textContent = sec.lines[i]; b.replaceWith(p); } break; }
@@ -458,7 +499,7 @@
     id: "reli", prefix: "r-", name: "Reli", icon: "⛪",
     home, act, badges, parents, bindParents,
     xp: () => (core.S.reli && core.S.reli.xp) || 0,
-    render(view) { if (view === "r-game") return drawGame(); if (view === "r-results") return renderResults(); if (view === "r-text") return renderText(); if (view === "r-woerter") return renderWoerter(); go("home"); },
+    render(view) { if (view === "r-game") return drawGame(); if (view === "r-results") return renderResults(); if (view === "r-text") return renderText(); if (view === "r-woerter") return renderWoerter(); if (view === "r-bild") return renderBild(); go("home"); },
     activeOn: (k) => !!(core.S.reli && core.S.reli.days && core.S.reli.days[k]),
   };
 });

@@ -79,6 +79,18 @@ let txt = await p.textContent(".rhome");
 check(txt.includes("Liedtext fehlt noch") && txt.includes("Eltern-Übersicht") && !(await p.$('[data-act="r-play"][data-v="lied"]')), "ohne Liedtext: freundlicher Hinweis, kein „Lied üben“");
 check(/Reli-Arbeit in|Reli-Arbeit!/.test(await p.textContent(".top")) || (await RS()).date < "2026-12-12", "Countdown zur Reli-Arbeit");
 check((await wide()) <= 1, "iPad quer: Reli-Startseite ohne seitliches Scrollen");
+// Reiter: das neueste Fach zuerst, Deutschland ganz rechts
+check((await p.$$eval(".subj", (b) => b.map((x) => x.dataset.v))).join(",") === "reli,focus,kompass,math,de", "Fach-Reiter: Reli, Fokus, Kompass, Kopfrechnen, Deutschland");
+// Bilder: Luther-Porträt oben, Bilderleiste, Großansicht mit Quelle; alle Bilder laden
+await p.waitForFunction(() => [...document.querySelectorAll(".rhome img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
+check(await p.$$eval(".rhome img", (l) => l.length >= 8 && l.every((i) => i.naturalWidth > 0)), "Luther-Bilder geladen (Porträt, Bilderleiste, Knöpfe)");
+await p.click('.rthumb[data-v="thesen"]');
+await p.waitForSelector(".rbild");
+check((await p.textContent(".rbild")).includes("gemeinfrei") && (await p.textContent(".rbild h1")).includes("Thesen"), "Großansicht mit Bildquelle");
+await p.click('.rbild [data-act="r-bild"]:last-of-type');
+check((await p.textContent(".rbild h1")).includes("Dazu stehe ich"), "Nächstes Bild");
+await p.click('[data-act="home"]');
+await p.waitForSelector(".rhome");
 
 // 2) Inhalt üben: Runde mit 4 Aufgaben
 await p.click('[data-act="r-play"][data-v="inhalt"]');
@@ -104,6 +116,7 @@ await openParents();
 await p.click('.ptabs [data-v="reli"]');
 await p.waitForSelector("#r-lyrics");
 check((await p.textContent(".parents")).includes("urheberrechtlich geschützt"), "Eltern: Hinweis, warum der Text eingefügt werden muss");
+check(!!(await p.$('.parents [data-act="backup"]')) && (await p.$$eval(".ptabs .segbtn", (b) => b[0].dataset.v)) === "reli", "Eltern: Sicherung auch im Reli-Reiter, Reli-Reiter vorn");
 await p.fill("#r-title", "Das Leuchtturm-Lied");
 await p.fill("#r-lyrics", SONG);
 await p.click("#r-save");
