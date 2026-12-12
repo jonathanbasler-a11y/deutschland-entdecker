@@ -7,6 +7,8 @@ description: Änderungen an der Lern-App Deutschland-Entdecker (Kompass, Kopfrec
 
 Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht über GitHub Pages. Der Vater hat erlaubt: **nach grünem CI selbst mergen.**
 
+Offene Wünsche des Vaters stehen in `BACKLOG.md` im Repo-Stamm. Neue Wünsche, die nicht sofort gebaut werden, dort eintragen; Erledigtes abhaken.
+
 ## Ablauf
 1. **Neuer Branch von `main`** (`claude/<thema>`). Nach einem Squash-Merge nie auf dem alten Branch weiterarbeiten.
 2. **Ändern. Dann Version und Cache gemeinsam erhöhen:** `public/version.js` (`n`) und `CACHE = "de-entdecker-v<n>"` in `public/sw.js` müssen gleich sein. Neue Dateien in `public/index.html` **und** in `FILES` in `sw.js` eintragen (`tools/test-version.mjs` erzwingt beides).
