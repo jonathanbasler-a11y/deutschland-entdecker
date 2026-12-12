@@ -28,7 +28,7 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
   - Aufgaben mit Faktor 1 oder 11 haben keine 1×1-Aufgabe dahinter (Eltern-Tabelle Kopfrechnen).
   - Lange Aufgaben mit `white-space: nowrap` schoben auf dem Handy die Seite seitlich (Rechenblatt).
   - Tippen bis zum Rundenende (Blitz in `e2e-devices`): Die Ergebnisseite erscheint unter dem Finger. Auf iPad hoch liegt die Ostsee über „Zur Startseite“, ein später Tipp führte weg. Vor dem Ende aufhören (Zeitbalken `#tm` prüfen).
-- Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Achtung: Mit fester Uhr steht auch `Date.now()` still, Countdowns mit `Date.now()` laufen dann nie ab. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`; Fokus: `warmup`, `warmSec`, `blockMs`, `breathMs`).
+- Tests mit Zeit: Playwright setzt die Uhr fest (`p.clock.setFixedTime`), echte Timer laufen weiter. Achtung: Mit fester Uhr steht auch `Date.now()` still, Countdowns mit `Date.now()` laufen dann nie ab. Testschalter in `window.__DE_TEST` nutzen (`kSeed`, `kRoundLen`, `kProbeMs`, `kText`, `pauseMs`, `gift`; Fokus: `warmup`, `warmSec`, `blockMs`, `breathMs`; Reli: `rSeed`, `rRoundLen`).
 - **Feste Daten in Tests laufen ab.** Version 30 blieb einen Tag hängen, weil `e2e-rechnen` den 1.12. als Testtermin eintrug. Ab dem 2.12. lag der Termin in der Vergangenheit, und der Countdown fehlte zu Recht. Termine im Test relativ setzen (heute + 21 Tage) oder die Uhr festsetzen. Kein Datum eintragen, das in absehbarer Zeit vorbei ist.
 
 ## Spielstand nie verlieren
@@ -37,13 +37,14 @@ Die App ist eine Vanilla-JS-PWA ohne Build (Ordner `public/`), veröffentlicht �
 - Sicherung ist mehrfach: zweite Kopie, IndexedDB-Spiegel, Sicherungsdatei (Version antippen oder Eltern-Übersicht). Das Geschenk (`gift2`) wird nur einmal vergeben und läuft in Tests nur mit `__DE_TEST.gift`.
 
 ## Neues Fach
-- Ein Fach ist eine Fabrik in `window.DE_FAECHER` (Vorbilder: `public/fach-rechnen.js`, `public/fach-fokus.js`) und gibt `{ id, prefix, name, icon, home, act, badges, xp, render, activeOn, parents, bindParents }` zurück. Ansichten und `data-act` beginnen mit dem Präfix, Punkte über das eigene `xp()` (zählt für Münzen). Der Speicher bekommt einen eigenen Teil mit Reparatur kaputter Werte (Muster `M()` oder `F()`).
+- Ein Fach ist eine Fabrik in `window.DE_FAECHER` (Vorbilder: `public/fach-rechnen.js`, `public/fach-fokus.js`, für Quiz mit Mission und Probe `public/fach-reli.js`) und gibt `{ id, prefix, name, icon, home, act, badges, xp, render, activeOn, parents, bindParents }` zurück. Ansichten und `data-act` beginnen mit dem Präfix, Punkte über das eigene `xp()` (zählt für Münzen). Der Speicher bekommt einen eigenen Teil mit Reparatur kaputter Werte (Muster `M()` oder `F()`).
 - Feste Zählungen in Tests mit anpassen: `e2e-rechnen.mjs` zählt Fach-Reiter (`.subj`) und Abzeichen-Gruppen (`.bgroup`).
 - Ab 4 Reitern bricht das Handy die Reiter 2×2 um (`.subj` in `style.css`, `max-width: 500px`). Bildschirmfotos auf iPad quer/hoch und Handy ansehen.
 - Vorschläge vor der Mission („Erst kurz bewegen?“, Hook `core.warmup` in `withPlan`) erscheinen nur ohne `__DE_TEST` oder mit `__DE_TEST.warmup`. Deshalb klickt `test-migration.mjs` (ohne `__DE_TEST`) `#fwno` weg.
 
 ## Fallen
 - Der Sicherheits-Check der Umgebung blockiert gelegentlich Befehle mit Heredoc oder Skript als Fehlalarm. Dann die Edit-Werkzeuge benutzen, nichts umgehen.
+- **Geschützte Texte (Liedtexte, Lesetexte aus Büchern) nie ins Repository**, auch nicht in Tests, Commits oder PR-Texte. Die Seite ist öffentlich, ein Hinweis auf Urheberrecht kann die ganze App sperren lassen. Muster Fach „Reli“ (`public/fach-reli.js`): Die Eltern fügen den Text in der Eltern-Übersicht ein, er liegt nur im Spielstand (als Zeilen-Array, weil `clean()` jeden Text auf 2000 Zeichen kürzt) und in der Sicherung. Die Aufgaben entstehen daraus (`public/reli-logic.js`). Tests nehmen ein erfundenes Lied mit demselben Aufbau. Eigene Fragen zum Inhalt und Fakten dürfen ins Repository. Den echten Text höchstens lokal im Scratchpad prüfen.
 - Repository und Pages-Seite sind **öffentlich**. Keine Namen des Kindes, keine Noten, keine Schule oder Klasse, keine Fotos von Arbeiten ins Repository. Das gilt auch für **Commit-Nachrichten, PR-Titel und PR-Texte**: „das Kind“ statt eines Namens.
 
 ## Sicherheit
