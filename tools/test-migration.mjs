@@ -44,6 +44,10 @@ const CASES = [
   ["focus ist eine Zahl", { ...OLD, gift2: true, focus: 7 }],
   ["focus mit falschen Typen", { ...OLD, gift2: true, subject: "focus", focus: { xp: "viel", goals: "x", days: [], timer: { end: "bald" }, blockMin: 99, warmOn: "ja" } }],
   ["focus mit kaputten Tagen", { ...OLD, gift2: true, focus: { xp: 30, days: { [today]: { warm: "2", card: 5 }, kaputt: 3, "2026-01-01": null } } }],
+  // Reli (Version 33)
+  ["reli ist eine Zahl", { ...OLD, gift2: true, reli: 7 }],
+  ["reli mit falschen Typen", { ...OLD, gift2: true, subject: "reli", reli: { xp: "viel", song: { title: 5, lines: "Strophe 1" }, date: "morgen", mission: null, stats: { "c:moench": { n: "x" }, "l:n:0:0": null }, recent: "x", probes: [null, { n: 3, ok: 2 }] } }],
+  ["reli mit Liedzeilen falscher Art", { ...OLD, gift2: true, subject: "reli", reli: { xp: 40, song: { title: "Lied", lines: ["Strophe 1", 5, null, "Eine Zeile mit Wörtern", "noch eine Zeile hier", "und die dritte Zeile", "und die vierte Zeile"] } } }],
 ];
 
 for (const [name, data] of CASES) {
@@ -81,8 +85,10 @@ for (const [name, data] of CASES) {
       await p.waitForSelector(".parents", { timeout: 3000 }); await p.mouse.up();
       await p.click('.ptabs [data-v="math"]'); await p.waitForSelector(".x1", { timeout: 2000 });
       await p.click('.ptabs [data-v="focus"]'); await p.waitForSelector("#f-goal0", { timeout: 2000 });
+      await p.click('.ptabs [data-v="reli"]'); await p.waitForSelector("#r-lyrics", { timeout: 2000 });
       await p.click('[data-act="home"]').catch(() => p.evaluate(() => window.__DE.go("home")));
       await p.click('[data-act="subject"][data-v="focus"]'); await p.waitForSelector(".fhome", { timeout: 2000 });
+      await p.click('[data-act="subject"][data-v="reli"]'); await p.waitForSelector(".rhome", { timeout: 2000 });
     } catch (e) { ok = false; errs.push("Bedienung: " + String(e).split("\n")[0]); }
   }
   check(ok && errs.length === 0, `${name}: startet und alle Bildschirme öffnen sich${errs.length ? " (" + errs.slice(0, 2).join(" | ") + ")" : ""}`);

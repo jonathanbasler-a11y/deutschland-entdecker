@@ -1,6 +1,6 @@
 // Offline-Modus: mit Internet immer die neueste Version laden, ohne Internet aus dem Speicher.
-const CACHE = "de-entdecker-v32";
-const FILES = ["./", "index.html", "style.css", "logic.js", "lernen.js", "rechnen-logic.js", "begleiter.js", "mapdata.js", "content.js", "fach-rechnen.js", "kompass-logic.js", "kompass-data.js", "kompass-text.js", "kompass-geo.js", "kompass-mathe2.js", "kompass-zahlraum.js", "kompass-original.js", "kompass-begriffe.js", "kompass-merk.js", "fach-kompass.js", "fach-fokus.js", "version.js", "app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "de-entdecker-v33";
+const FILES = ["./", "index.html", "style.css", "logic.js", "lernen.js", "rechnen-logic.js", "begleiter.js", "mapdata.js", "content.js", "fach-rechnen.js", "kompass-logic.js", "kompass-data.js", "kompass-text.js", "kompass-geo.js", "kompass-mathe2.js", "kompass-zahlraum.js", "kompass-original.js", "kompass-begriffe.js", "kompass-merk.js", "fach-kompass.js", "fach-fokus.js", "reli-logic.js", "fach-reli.js", "version.js", "app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

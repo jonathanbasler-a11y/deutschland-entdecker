@@ -31,6 +31,8 @@ jobs:
         run: node tools/test-kompass.mjs
       - name: Lernen lernen (Logik)
         run: node tools/test-lernen.mjs
+      - name: Reli-Logik (Liedtext zerlegen, Aufgaben eindeutig)
+        run: node tools/test-reli.mjs
       - name: Browser installieren
         run: |
           npm install --no-save playwright@1.63.0
@@ -61,6 +63,8 @@ jobs:
         run: node tools/e2e-lernen.mjs
       - name: Fokus (Aufwärmen, Lernuhr, Tageskarte, Atmen)
         run: node tools/e2e-fokus.mjs
+      - name: Reli (Liedtext einfügen, Runden, Mission, Probe-Arbeit)
+        run: node tools/e2e-reli.mjs
       - name: Zufälliges Durchklicken
         run: node tools/monkey.mjs 300 1
       - name: iPad-Größen

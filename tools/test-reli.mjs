@@ -1,0 +1,149 @@
+// Tests der Reli-Logik (ohne Browser). Das echte Lied ist geschützt und steht NICHT hier:
+// Getestet wird mit einem erfundenen Beispiellied, das genauso aufgebaut ist (Strophen, Refrain mehrmals, Outro aus dem Refrain).
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+const req = createRequire(import.meta.url);
+const R = req("../public/reli-logic.js");
+const L = req("../public/logic.js");
+
+let fails = 0;
+const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+
+// erfundenes Lied (eigener Text, nur zum Testen)
+const REFRAIN = ["Leuchtturm, Leuchtturm, zeig uns den Weg,", "über das Wasser zum sicheren Steg.", "Wenn es stürmt und die Wellen schlagen,", "wirst du uns durch die Nacht hindurch tragen."];
+const SONG = [
+  "Strophe 1", "Am Hafen stand ein alter Turm,", "er trotzte jedem Herbststurm,", "die Fischer sahen schon von fern", "sein Licht so hell wie einen Stern.",
+  "Refrain:", ...REFRAIN, "",
+  "2. Strophe", "Der Wärter stieg die Treppen hoch,", "zweihundert Stufen, immer noch,", "er putzte jeden Abend Glas", "und sang dabei ein Lied zum Spaß.",
+  "[Refrain]", ...REFRAIN,
+  "Strophe 3", "Heute ist der Wärter weg,", "die Lampe läuft am selben Fleck,", "doch wer sie sieht im Abendrot,", "denkt an den Wärter und sein Boot.",
+  "Refrain", ...REFRAIN,
+  "Outro (leise)", ...REFRAIN.slice(2),
+].join("\n");
+
+// 1) Zerlegen: Überschriften sind kein Text, Refrain und Outro zählen einmal
+const m = R.parseSong(SONG);
+check(m.sections.map((s) => s.label).join("|") === "Strophe 1|Refrain|Strophe 2|Strophe 3", "Teile erkannt: " + m.sections.map((s) => s.label).join(", "));
+check(m.sections[1].kind === "refrain" && m.sections[1].reps === 4, "Refrain einmal gespeichert, kommt 4-mal (mit Outro)");
+check(m.lineCount === 16 && m.repeats === 3, "16 eigene Zeilen, 3 Wiederholungen weggelassen");
+check(!m.sections.some((s) => s.lines.some((l) => R.HEAD.test(l))), "keine Überschrift als Liedzeile");
+check(/Refrain: 4 Zeilen \(kommt 4-mal\)/.test(R.summary(m)), "Zusammenfassung für die Eltern: " + R.summary(m));
+for (const h of ["Strophe 1", "Refrain:", "[Chorus]", "Outro (A cappella)", "2. Strophe", "1.", "Bridge", "Refrain (2x)", "Intro:"]) check(R.HEAD.test(h) || /^\d+\.$/.test(h), "Überschrift erkannt: " + h);
+for (const l of ["Verse sind schön, sagt der Dichter", "Ende gut, alles gut, wir singen weiter", "Refrains sind leicht zu merken, oder?"]) check(!R.HEAD.test(l), "keine Überschrift: " + l);
+// ohne Überschriften, nur Leerzeilen: wiederholter Teil wird zum Refrain
+{
+  const a = ["eins zwei drei vier", "fünf sechs sieben acht"], rf = ["Hallo hallo wir singen laut", "weil jeder sich das traut"];
+  const p = R.parseSong([...a, "", ...rf, "", "neun zehn elf zwölf", "dreizehn vierzehn", "", ...rf].join("\n"));
+  check(p.sections.length === 3 && p.sections[1].kind === "refrain" && p.sections[1].label === "Refrain", "ohne Überschriften: Wiederholung wird als Refrain erkannt (" + p.sections.map((s) => s.label).join(", ") + ")");
+}
+// Windows-Zeilenenden, HTML-Zeichen, zu lange Zeilen
+{
+  const lines = R.toLines("Strophe 1\r\n<b>Fett</b> und `Code`\r\n\r\n\r\n" + "x".repeat(500));
+  check(lines.length === 4 && lines[1] === "bFett/b und Code" && lines[2] === "" && lines[3].length === 200, "Zeilen säubern: \\r\\n, < > ` weg, doppelte Leerzeilen zusammen, Länge begrenzt");
+  check(R.toLines(Array.from({ length: 1000 }, (_, i) => "Zeile " + i).join("\n")).length === 300, "höchstens 300 Zeilen");
+}
+
+// 2) Jede Liedaufgabe ist lösbar und eindeutig
+const specs = R.liedSpecs(m), kinds = {};
+let bad = 0;
+for (const sp of specs) {
+  kinds[sp.kind] = (kinds[sp.kind] || 0) + 1;
+  for (let sd = 1; sd <= 5; sd++) {
+    const t = R.liedTask(m, sp, R.rng(sd * 97 + sp.key.length));
+    if (!t) { bad++; console.log("  keine Aufgabe", sp.key); continue; }
+    assert.ok(t.q && t.key === sp.key && t.area === "lied");
+    if (t.type === "choice") {
+      assert.equal(t.opts.length, 4, "4 Antworten " + t.key);
+      assert.equal(new Set(t.opts.map(L.norm)).size, 4, "Antworten verschieden " + t.key);
+      assert.ok(R.check(t, t.ans).ok && t.opts.every((_, i) => i === t.ans || !R.check(t, i).ok), "nur eine richtig " + t.key);
+      if (sp.kind === "next") {
+        // keine falsche Antwort darf an anderer Stelle im Lied auf dieselbe Zeile folgen
+        const ctx = L.norm(t.quote[t.quote.length - 2]);
+        for (const s of m.sections) s.lines.forEach((l, i) => { if (L.norm(l) === ctx && i + 1 < s.lines.length) assert.ok(L.norm(s.lines[i + 1]) === L.norm(t.opts[t.ans]) || !t.opts.some((o, j) => j !== t.ans && L.norm(o) === L.norm(s.lines[i + 1])), "eindeutig " + t.key); });
+      }
+    }
+    if (t.type === "write") {
+      assert.ok(R.check(t, t.accept[0]).ok, "Lösung richtig " + t.key);
+      assert.ok(t.quote.some((q) => q.includes("＿＿＿")), "Lücke sichtbar " + t.key);
+      assert.ok(!t.quote.join(" ").includes(" " + t.accept[0] + " ") || t.quote.length > 1, "Lösungswort nicht in der Lückenzeile " + t.key);
+      assert.ok(!R.check(t, "Banane").ok, "falsches Wort falsch " + t.key);
+    }
+    if (t.type === "order") { assert.ok(R.check(t, t.items.slice()).ok && !R.check(t, t.items.slice().reverse()).ok && t.items.length >= 3); assert.equal(t.pool.slice().sort().join("|"), t.items.slice().sort().join("|")); }
+    if (t.type === "line") assert.ok(R.check(t, t.ans).ok);
+    if (t.type === "self") assert.ok(t.model && R.check(t, true).ok && !R.check(t, false).ok);
+  }
+}
+check(bad === 0, "jeder Bauplan ergibt eine Aufgabe");
+check(["first", "next", "gap", "line", "where", "order", "recite"].every((k) => kinds[k] > 0), "alle Arten von Liedaufgaben: " + JSON.stringify(kinds));
+check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast jede Zeile");
+
+// 3) Tolerant schreiben: Groß/klein, Satzzeichen, kleine Tippfehler zählen nicht
+{
+  const t = { type: "line", ans: "über das Wasser zum sicheren Steg." };
+  check(R.check(t, "uber das wasser zum sicheren steg").ok, "ganze Zeile: ohne Umlaut, klein, ohne Punkt");
+  check(R.check(t, "über das Wasser zum sicheren Stg").ok && R.check(t, "über das Wasser zum sichern Steg.").close, "ganze Zeile: kleiner Tippfehler zählt, wird aber gezeigt");
+  check(!R.check(t, "über das Meer zum Hafen").ok && !R.check(t, "").ok, "ganze Zeile: andere Wörter sind falsch");
+  const w = { type: "write", accept: ["Leuchtturm"], others: [] };
+  check(R.check(w, "leuchtturm").ok && R.check(w, "Leuchturm").ok && !R.check(w, "Wellen").ok, "Lückenwort: klein und mit Tippfehler richtig, anderes Wort falsch");
+  const lat = R.inhaltTask({ kind: "w", id: "w_fide", key: "c:w_fide" }, R.rng(1));
+  check(R.check(lat, "fide").ok && R.check(lat, "Fide").ok && !R.check(lat, "gratia").ok, "sola ＿＿＿: „gratia“ zählt nicht als Tippfehler von „fide“");
+  const jj = R.inhaltTask({ kind: "w", id: "w_joerg", key: "c:w_joerg" }, R.rng(1));
+  check(R.check(jj, "Jörg").ok && R.check(jj, "jorg").ok && R.check(jj, "Junker Jörg").ok, "Junker Jörg: mit und ohne Umlaut");
+}
+
+// 4) Fragen zum Inhalt: alle lösbar, eindeutig, Wahr/Falsch ausgewogen
+{
+  check(R.CHOICE.length >= 30, `mindestens 30 Auswahlfragen (${R.CHOICE.length})`);
+  check(new Set(R.CHOICE.map((c) => c.id)).size === R.CHOICE.length && new Set(R.CHOICE.map((c) => c.q)).size === R.CHOICE.length, "Auswahlfragen ohne doppelte Frage");
+  check(R.CHOICE.every((c) => c.wrong.length === 3 && new Set([c.ans, ...c.wrong].map(L.norm)).size === 4), "jede Auswahlfrage hat 3 verschiedene falsche Antworten");
+  const tv = R.TF.filter((x) => x.v).length, tf = R.TF.length - tv;
+  check(Math.abs(tv - tf) <= 1 && R.TF.length >= 16, `Wahr/Falsch ausgewogen (${tv} stimmt, ${tf} stimmt nicht)`);
+  check(R.WRITE.every((w) => w.accept.length && !w.others.some((o) => w.accept.includes(o))), "Schreibfragen: Lösung nie unter den anderen Wörtern");
+  check(R.SOLI.length === 4 && R.SOLI.map((x) => x.la).join(",") === "sola gratia,solus Christus,sola scriptura,sola fide", "die vier Grundsätze");
+  const sp = R.inhaltSpecs();
+  let ok = true;
+  for (const s of sp) for (let sd = 1; sd <= 8; sd++) {
+    const t = R.inhaltTask(s, R.rng(sd));
+    if (!t || !t.q) { ok = false; console.log("  fehlt", s.key); continue; }
+    if (t.type === "choice" && !(R.check(t, t.ans).ok && t.opts.filter((_, i) => R.check(t, i).ok).length === 1)) ok = false;
+    if (t.type === "write" && !R.check(t, t.accept[0]).ok) ok = false;
+    if (t.type === "tf" && !(R.check(t, t.rows.map((x) => x.v)).ok && t.rows.some((x) => x.v) && t.rows.some((x) => !x.v) && new Set(t.rows).size === 3)) ok = false;
+    if (t.type === "order" && !R.check(t, t.items).ok) ok = false;
+    if (t.type === "match" && !(R.check(t, t.ans.map((a) => a.slice())).ok && !R.check(t, t.ans.map((a) => [(a[0] + 1) % 4])).ok)) ok = false;
+    if (!R.solution(t)) ok = false;
+  }
+  check(ok, "jede Inhaltsfrage lösbar und eindeutig (mit 8 Zufallszahlen)");
+  check(R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !/^c:z_/.test(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte");
+}
+
+// 5) Runden: richtige Länge, keine Wiederholung, gemischt, Probe mit Lied und Inhalt
+{
+  const lines = R.toLines(SONG);
+  for (const mode of ["lied", "inhalt", "mix", "probe"]) {
+    const n = mode === "probe" ? 12 : 8;
+    for (let sd = 1; sd <= 40; sd++) {
+      const r = R.round(mode, lines, n, {}, [], sd);
+      assert.equal(r.length, n, `${mode} hat ${n} Aufgaben (Zufall ${sd}): ${r.length}`);
+      assert.equal(new Set(r.map((t) => t.key)).size, n, "keine doppelte Aufgabe");
+      if (mode === "lied") assert.ok(r.every((t) => t.area === "lied" && t.type !== "self"));
+      if (mode === "inhalt") assert.ok(r.every((t) => t.area === "inhalt"));
+      if (mode === "probe") { assert.ok(r.some((t) => t.area === "lied") && r.some((t) => t.area === "inhalt")); assert.ok(r.filter((t) => t.type === "self").length === 1 && r[n - 1].type === "self"); assert.ok(!r.some((t) => t.z)); }
+      if (mode === "mix") assert.ok(r.some((t) => t.area === "lied") && r.some((t) => t.area === "inhalt") && r[n - 1].type === "self" && r[n - 1].say);
+    }
+  }
+  check(true, "Runden: Länge, ohne Doppelte, Lied und Inhalt gemischt (je 40 Zufallszahlen)");
+  // Abwechslung: über 10 Lied-Runden viele verschiedene Aufgaben und Arten
+  const keys = new Set(), types = new Set();
+  for (let sd = 1; sd <= 10; sd++) for (const t of R.round("lied", lines, 8, {}, [], sd)) { keys.add(t.key); types.add(t.type); }
+  check(keys.size >= 35 && types.size >= 4, `Abwechslung im Lied: ${keys.size} verschiedene Aufgaben, Arten: ${[...types].join(", ")}`);
+  // ohne Liedtext: nur Inhalt, auch in der Probe
+  for (const mode of ["lied", "mix", "probe"]) { const r = R.round(mode, [], 8, {}, [], 3); check(r.length === 8 && r.every((t) => t.area === "inhalt"), `ohne Liedtext: ${mode} übt nur den Inhalt`); }
+  // oft falsch kommt öfter, eben gesehen seltener
+  const wrongKey = "c:moench", stats = { [wrongKey]: { n: 3, ok: 0, last: 0 } };
+  let withW = 0, recentW = 0;
+  for (let sd = 1; sd <= 300; sd++) { if (R.round("inhalt", [], 8, stats, [], sd).some((t) => t.key === wrongKey)) withW++; if (R.round("inhalt", [], 8, {}, [wrongKey], sd).some((t) => t.key === wrongKey)) recentW++; }
+  check(withW > recentW * 3, `falsch beantwortete Fragen kommen öfter (${withW}) als eben gesehene (${recentW})`);
+}
+
+console.log(fails ? `\n${fails} FEHLER` : "\nAlle Reli-Tests bestanden.");
+process.exit(fails ? 1 : 0);

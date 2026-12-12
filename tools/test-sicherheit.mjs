@@ -121,6 +121,9 @@ let evil;
   evil.pet = Object.assign(evil.pet || {}, { name: ATT });
   evil.kompass = evil.kompass || {};
   evil.kompass.merk = { my: { [PAY]: PAY, "d.komma": ATT }, vote: {} };
+  // Reli: eingefügter Liedtext mit HTML (wird in Aufgaben, Liedansicht und Eltern-Übersicht angezeigt)
+  evil.reli = Object.assign(evil.reli || {}, { song: { title: ATT, lines: ["Strophe 1", "Ein " + PAY + " Lied mit Wörtern", ATT + " zweite Zeile im Lied", "dritte Zeile " + PAY, "vierte Zeile mit Musik", "Refrain " + ATT, "Kehrvers Zeile eins " + PAY, "Kehrvers Zeile zwei hier"] } });
+  evil.subject = "reli";
   await ctx.close();
 }
 
