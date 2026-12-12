@@ -227,13 +227,31 @@
     C("z_jahr", "⭐ Zusatzwissen: In welchem Jahr veröffentlichte Luther die 95 Thesen?", "1517", ["1417", "1617", "1715"], "1517. Daran erinnert der Reformationstag.", true),
     C("z_stadt", "⭐ Zusatzwissen: In welcher Stadt war die Kirchentür mit den Thesen?", "Wittenberg", ["Rom", "Eisenach", "Berlin"], "In Wittenberg, an der Schlosskirche.", true),
     C("z_tag", "⭐ Zusatzwissen: An welchem Tag ist der Reformationstag?", "31. Oktober", ["24. Dezember", "1. Mai", "6. Januar"], "Am 31. Oktober erinnern evangelische Christen an Luthers Thesen.", true),
-    C("z_ablass", "⭐ Zusatzwissen: Was war ein Ablassbrief?", "Ein Zettel, den man kaufen konnte, damit einem Strafen für Sünden erlassen werden", ["Ein Brief des Kaisers an Luther", "Eine Seite aus der Bibel", "Eine Eintrittskarte für die Kirche"], "Luther fand: Gottes Liebe kann man nicht kaufen.", true),
+    C("ablass", "Was war ein Ablassbrief?", "Ein Zettel, den man kaufen konnte, damit einem Strafen für Sünden erlassen werden", ["Ein Brief des Kaisers an Luther", "Eine Seite aus der Bibel", "Eine Eintrittskarte für die Kirche"], "Luther fand: Gottes Liebe kann man nicht kaufen."),
+    C("ablassgeld", "Wofür wollte der Papst das Geld aus den Ablassbriefen haben?", "Für den Bau des Petersdoms in Rom", ["Für Brot für die Armen", "Für eine neue Bibel auf Deutsch", "Für Luthers Kloster"], "Mit dem Ablassgeld sollte der Petersdom, eine riesige Kirche in Rom, bezahlt werden."),
+    C("vergebung", "Wie bekommt man Gottes Vergebung? Was sagte Luther?", "Man bittet Gott um Vergebung, und es tut einem wirklich leid.", ["Man kauft einen Ablassbrief.", "Man gibt dem Papst viel Geld.", "Man muss gar nichts tun, Fehler sind egal."], "Luther: Wer etwas falsch gemacht hat, bittet Gott um Vergebung und versucht, es bei den Menschen wiedergutzumachen."),
+    C("angst", "Luther sagte: Gott liebt die Menschen. Was folgt daraus für die Menschen?", "Wer das glaubt, muss keine Angst haben.", ["Man muss Gott Geld bezahlen.", "Man muss jeden Tag in die Kirche.", "Man muss Angst vor Gott haben."], "Gottes Liebe ist ein Geschenk. Wer ihm vertraut, kann ohne Angst leben."),
+    C("prediger", "Was sagte der Ablassprediger über Reue?", "Es ist egal, ob dir deine Fehler leidtun. Hauptsache, du bezahlst.", ["Du musst deine Fehler ehrlich bereuen.", "Du musst Gott um Vergebung bitten.", "Du musst es bei den Menschen wiedergutmachen."], "Genau das fand Luther falsch: Vergebung kann man nicht kaufen."),
   ];
   // die vier Grundsätze: Bedeutung erkennen und umgekehrt
   SOLI.forEach((x, i) => {
     CHOICE.push(C("sm_" + i, `Was bedeutet „${x.la}“?`, `${x.de}: ${x.mean}`, SOLI.filter((y) => y !== x).map((y) => `${y.de}: ${y.mean}`), `${x.la} = ${x.de}.`));
     CHOICE.push(C("sl_" + i, `Welcher Grundsatz bedeutet: ${x.mean}`, x.la, SOLI.filter((y) => y !== x).map((y) => y.la), `${x.la} = ${x.de}.`));
   });
+  // M24 Zwei Kirchenmänner: Wer sagt das? (Sprechblasen in eigenen Worten; m: steht so ähnlich auf dem Arbeitsblatt)
+  const WER_L = "Martin Luther", WER_A = "der Ablassprediger";
+  const WER = [
+    { s: "Gottes Liebe muss ich mir nicht mit guten Taten verdienen.", w: "L", m: true },
+    { s: "Gott liebt die Menschen. Wer das glaubt, muss keine Angst haben.", w: "L", m: true },
+    { s: "Habe ich etwas falsch gemacht, bitte ich Gott um Vergebung und versuche, es bei den Menschen wiedergutzumachen.", w: "L", m: true },
+    { s: "Gottes Liebe ist ein Geschenk. Kaufen kann man sie nicht.", w: "L" },
+    { s: "Alle Menschen sollen die Bibel selbst lesen können.", w: "L" },
+    { s: "Bezahlst du, dann vergibt dir Gott. Ob dir deine Fehler leidtun, ist egal.", w: "A", m: true },
+    { s: "Wer nicht bezahlt, kommt nach dem Tod nicht in den Himmel.", w: "A", m: true },
+    { s: "Der Papst darf mit dem Ablassgeld den Petersdom in Rom bezahlen.", w: "A", m: true },
+    { s: "Kauf einen Ablassbrief, dann werden dir die Strafen für deine Sünden erlassen.", w: "A" },
+    { s: "Je mehr Geld du gibst, desto besser für deine Seele.", w: "A" },
+  ];
   const T = (s, v) => ({ s, v });
   const TF = [
     T("Luther war ein Mönch.", true),
@@ -254,6 +272,10 @@
     T("„Sola scriptura“ heißt: Man muss der Kirche Geld geben.", false),
     T("Luther sagte: Mit Geld kann man sich den Himmel kaufen.", false),
     T("Luther nahm alles zurück, als er Ärger bekam.", false),
+    T("Der Ablassprediger sagte: Wer bezahlt, dem vergibt Gott.", true),
+    T("Luther sagte: Gottes Liebe muss man sich nicht mit guten Taten verdienen.", true),
+    T("Luther sagte: Wer nicht bezahlt, kommt nicht in den Himmel.", false),
+    T("Der Ablassprediger sagte: Am wichtigsten ist, dass dir deine Fehler leidtun.", false),
   ];
   const W = (id, q, accept, tip, explain, z, others) => ({ id, type: "write", q, accept, tip, explain, z: !!z, others: others || [] });
   const LAT = ["gratia", "Christus", "scriptura", "fide"];
@@ -272,6 +294,8 @@
     W("w_gratia", "Sola ＿＿＿ heißt: allein aus Gnade.", ["gratia"], "Es fängt mit g an.", "sola gratia.", false, LAT.filter((x) => x !== "gratia")),
     W("w_scrip", "Sola ＿＿＿ heißt: allein die Schrift (die Bibel).", ["scriptura", "skriptura"], "Es fängt mit s an, wie „Schrift“.", "sola scriptura.", false, LAT.filter((x) => x !== "scriptura")),
     W("w_christ", "Solus ＿＿＿ heißt: allein Christus.", ["Christus"], "Ein anderer Name für Jesus.", "solus Christus.", false, LAT.filter((x) => x !== "Christus")),
+    W("w_peter", "Für den Bau welcher Kirche in Rom war das Ablassgeld? Für den Peters…", ["dom", "Petersdom"], "Eine große Kirche heißt auch Dom.", "Für den Petersdom."),
+    W("w_ablass", "Was verkaufte der Ablassprediger? Ablass…", ["brief", "briefe", "Ablassbrief", "Ablassbriefe"], "Ein Stück Papier, wie ein Brief.", "Ablassbriefe."),
     W("z_w_jahr", "⭐ Zusatzwissen: In welchem Jahr kamen die 95 Thesen? (Zahl)", ["1517"], "15…", "1517.", true),
     W("z_w_stadt", "⭐ Zusatzwissen: In welcher Stadt hängte Luther die Thesen auf?", ["Wittenberg", "Lutherstadt Wittenberg"], "Sie fängt mit W an.", "In Wittenberg.", true),
   ];
@@ -281,8 +305,96 @@
     { id: "s_story", q: "Erzähle Luthers Geschichte in 3 bis 4 Sätzen.", model: "Luther war ein Mönch. Er schlug 95 Thesen an die Kirchentür. Er bekam Ärger mit dem Papst und dem Kaiser, nahm aber nichts zurück. Er versteckte sich als Junker Jörg auf der Wartburg und übersetzte die Bibel ins Deutsche." },
     { id: "s_mut", q: "Warum war es mutig, dass Luther rief: „Dazu stehe ich“?", model: "Ihm drohten der Kirchenbann und sogar der Tod. Trotzdem nahm er seine Meinung nicht zurück." },
     { id: "s_dt", q: "Warum übersetzte Luther die Bibel ins Deutsche?", model: "Damit alle Menschen die Bibel selbst lesen und verstehen können, nicht nur Gelehrte, die Latein können." },
+    { id: "s_zwei", q: "Was ist der Unterschied zwischen Luther und dem Ablassprediger? Erkläre mit eigenen Worten.", model: "Der Ablassprediger sagte: Wer bezahlt, dem vergibt Gott, auch wenn ihm seine Fehler nicht leidtun. Luther sagte: Gottes Liebe kann man nicht kaufen und nicht verdienen. Wer etwas falsch gemacht hat, bittet Gott um Vergebung und macht es wieder gut." },
     { id: "s_soli", q: "Nenne die vier Grundsätze auf Latein und sag, was sie bedeuten.", model: SOLI.map((x) => `${x.la}: ${x.de}`).join(", ") + "." },
   ];
+  /* ================= Leben damals (Zeit Luthers, Mittelalter) ================= */
+  const DCHOICE = [
+    C("strom", "Was gab es zur Zeit Luthers noch nicht?", "Strom", ["Brot", "Kirchen", "Pferde"], "Es gab keinen Strom und kein Wasser aus der Leitung."),
+    C("wasser", "Woher bekamen die Menschen ihr Wasser?", "Sie holten es mühsam aus dem Brunnen.", ["Aus dem Wasserhahn in der Küche", "Aus Flaschen aus dem Supermarkt", "Der Kaiser brachte es ihnen."], "Wasser musste man am Brunnen schöpfen und nach Hause tragen."),
+    C("wasser2", "Warum war Wasserholen damals viel anstrengender als heute?", "Man musste schwere Eimer vom Brunnen nach Hause tragen.", ["Weil das Wasser im Laden so teuer war", "Weil man dafür mit dem Auto fahren musste", "Weil der Wasserhahn so hoch hing"], "Heute dreht man einfach den Wasserhahn auf."),
+    C("land", "Wo lebten die meisten Menschen?", "Auf dem Land", ["In großen Städten", "In Burgen", "In Klöstern"], "Der größte Teil der Menschen lebte auf dem Land."),
+    C("maenner", "Was waren die meisten Männer von Beruf?", "Bauern oder Handwerker", ["Lehrer oder Ärzte", "Ritter oder Könige", "Mönche oder Pfarrer"], "Die meisten Männer waren Bauern oder Handwerker."),
+    C("frauen", "Was machten die Frauen?", "Sie halfen auf dem Feld, kochten und versorgten den Haushalt.", ["Sie regierten das Land.", "Sie gingen jeden Tag in die Schule.", "Sie arbeiteten in einem Büro."], "Die Frauen hatten sehr viel Arbeit."),
+    C("kinder", "Warum mussten die Kinder mitarbeiten?", "Es gab viel Arbeit und wenig Geld. Die Familie brauchte jede Hilfe.", ["Weil ihnen langweilig war", "Weil sie Taschengeld für Spielzeug wollten", "Weil der Papst es befohlen hatte"], "Die Familien waren arm und mussten jeden Tag für ihr Essen sorgen."),
+    C("schule", "Warum konnten die meisten Kinder nicht in die Schule gehen?", "Sie mussten den Eltern helfen, und das Schulgeld war zu teuer.", ["Kinder durften nicht lesen lernen.", "Die Schule war nur im Sommer offen.", "Sie wollten lieber spielen."], "Für die Schule musste man damals Schulgeld bezahlen."),
+    C("sorge", "Worüber machten sich die Menschen jeden Tag Sorgen?", "Ob sie genug zu essen haben", ["Ob der Strom ausfällt", "Ob der Bus pünktlich kommt", "Ob das Internet funktioniert"], "Sie besaßen kaum etwas und verdienten sehr wenig Geld."),
+    C("eltern", "Wie waren Eltern damals oft zu ihren Kindern?", "Sehr streng. Sie schlugen ihre Kinder, wenn sie nicht gehorchten.", ["Sie erlaubten ihren Kindern alles.", "Sie sahen ihre Kinder fast nie.", "Sie kauften ihnen viele Spielsachen."], "Heute ist das zum Glück verboten."),
+    C("regiert", "Wer hatte damals die Macht im Land?", "Fürsten regierten; der Kaiser und der Papst setzten ihre Macht ein.", ["Ein gewählter Bürgermeister", "Die Bauern bestimmten zusammen.", "Die Kinder durften mitbestimmen."], "Fürsten, Kaiser und Papst waren sehr mächtig."),
+    C("krieg", "Was kam damals häufiger vor als heute?", "Krieg", ["Urlaub", "Fernsehen", "Fußballspiele"], "Es kam häufiger zum Krieg."),
+    C("richter", "Wie stellten sich die Menschen damals Gott vor?", "Als strengen Richter, der Sünden nach dem Tod bestraft", ["Als König von Frankreich", "Als Märchenfigur, an die niemand glaubt", "Als Bauern auf dem Feld"], "Sie hatten Angst, nach dem Tod in die Hölle zu kommen."),
+    C("sicher", "Waren sich die Menschen sicher, ob sie in den Himmel kommen?", "Nein. Auch wer fromm und gut lebte, war sich nicht sicher.", ["Ja, alle waren ganz sicher.", "Ja, wenn sie einmal in die Kirche gingen.", "Ja, nur die Kinder waren unsicher."], "Gerade deshalb kauften viele Menschen Ablassbriefe."),
+    C("pest", "Was dachten die Menschen über Krankheiten wie die Pest?", "Sie hielten sie für eine Strafe Gottes.", ["Sie hielten sie für harmlos.", "Sie dachten, sie kommen vom Fernsehen.", "Sie dachten, man kann sie mit Tabletten leicht heilen."], "Außerdem glaubten sie an den Teufel."),
+    C("felder", "Welche Lebensmittel kamen von den Feldern?", "Getreide, Gemüse und Obst", ["Milch, Eier und Wolle", "Schokolade, Bananen und Pommes", "Fisch und Fleisch"], "Aus Getreide machte man Mehl und daraus Brot. Milch und Eier kamen von den Tieren."),
+    C("fuhrwerk", "Wozu war ein Fuhrwerk mit einem Pferd oder Ochsen davor nützlich?", "Damit konnte man schwere Sachen wie Holz, Heu oder Getreide transportieren.", ["Damit fuhr man in den Urlaub ans Meer.", "Darin schliefen die Kinder.", "Damit verschickte man E-Mails."], "Das Tier zog den Wagen, so musste niemand die schweren Lasten tragen."),
+    C("markt", "Was war auf dem Markt damals anders als im Supermarkt heute?", "Man kaufte draußen an Ständen direkt beim Bauern oder Handwerker.", ["Es gab Kühlregale und eine Kasse mit Scanner.", "Man bezahlte mit der Karte.", "Alles kam in Plastikverpackungen."], "Es gab weniger Waren, keine Kühlung, und man redete direkt mit dem Verkäufer."),
+    C("haendler", "Warum waren Handwerker und Händler wichtig für die Stadt?", "Sie stellten Dinge her oder verkauften sie, die alle brauchten, zum Beispiel Brot oder Schuhe.", ["Sie bewachten die Stadtmauer.", "Sie regierten die Stadt.", "Sie bauten nur Spielzeug."], "Ohne Bäcker, Schmied oder Schuster hätten die Leute vieles nicht gehabt."),
+    C("kleidung", "Warum trugen die Menschen dicke Umhänge und lange Kleider aus Wolle?", "Sie hielten warm, denn es gab keine Heizung wie heute.", ["Weil es Mode aus Paris war", "Damit man sie im Dunkeln sieht", "Weil Wolle nichts kostete"], "Wolle kam von den Schafen."),
+    C("mauer", "Warum hatten Städte hohe Mauern und Türme?", "Zum Schutz vor Feinden und Dieben", ["Damit die Kinder darauf klettern konnten", "Damit es in der Stadt wärmer war", "Damit man den Kirchturm nicht sieht"], "Die Tore konnte man nachts schließen."),
+    C("dreck", "Warum wurden die Menschen in der Stadt oft krank?", "Abfall und Schmutz lagen auf der Straße, es gab Ratten und schmutziges Wasser.", ["Weil sie zu viel Obst aßen", "Weil sie zu viel badeten", "Weil es zu viele Ärzte gab"], "So konnten sich Krankheiten wie die Pest schnell ausbreiten."),
+  ];
+  const DTF = [
+    T("Zur Zeit Luthers gab es keinen Strom.", true),
+    T("Wasser holte man mit Eimern aus dem Brunnen.", true),
+    T("Die meisten Menschen lebten auf dem Land.", true),
+    T("Auch Kinder mussten arbeiten und ihren Eltern helfen.", true),
+    T("Für die Schule musste man Schulgeld bezahlen.", true),
+    T("Viele hielten die Pest für eine Strafe Gottes.", true),
+    T("Es kam damals häufiger zum Krieg.", true),
+    T("Städte bauten Mauern, um sich vor Feinden zu schützen.", true),
+    T("Schafe gaben Wolle für warme Kleidung.", true),
+    T("Zur Zeit Luthers hatte jedes Haus Wasser aus der Leitung.", false),
+    T("Die meisten Menschen lebten in großen Städten.", false),
+    T("Alle Kinder gingen kostenlos in die Schule.", false),
+    T("Die Menschen waren sicher, dass sie in den Himmel kommen.", false),
+    T("Die meisten Familien waren reich und hatten viel Geld.", false),
+    T("Auf dem Markt gab es Kühlregale wie im Supermarkt.", false),
+    T("Ein gewählter Bürgermeister regierte das ganze Land.", false),
+    T("Kinder hatten damals viel Freizeit und mussten nicht helfen.", false),
+    T("Die Menschen sahen Gott als jemanden, vor dem man keine Angst haben muss.", false),
+  ];
+  const DWRITE = [
+    W("d_brunnen", "Woher holte man damals das Wasser? Aus dem …", ["Brunnen", "dem Brunnen"], "Ein tiefes Loch mit Wasser. Es fängt mit B an.", "Aus dem Brunnen."),
+    W("d_strom", "Was gab es damals noch nicht? Heute kommt es aus der Steckdose.", ["Strom", "Elektrizität"], "Es fängt mit S an.", "Strom."),
+    W("d_pest", "Welche schlimme Krankheit hielten die Menschen für eine Strafe Gottes? Die …", ["Pest"], "Ein kurzes Wort mit P.", "Die Pest."),
+    W("d_fuerst", "Wer regierte die Länder in Deutschland? Die …", ["Fürsten", "Fürst", "Fursten"], "Es fängt mit F an.", "Die Fürsten."),
+    W("d_schul", "Was mussten Eltern bezahlen, damit ihr Kind in die Schule darf? Das Schul…", ["geld", "Schulgeld"], "Man bezahlt es mit Münzen.", "Das Schulgeld."),
+    W("d_hoelle", "Wohin kommt man nach dem Tod zur Strafe, so glaubten die Menschen? In die …", ["Hölle"], "Das Gegenteil vom Himmel.", "In die Hölle.", false, ["Himmel"]),
+    W("d_bauer", "Die meisten Männer waren Handwerker oder …", ["Bauern", "Bauer"], "Sie arbeiten auf dem Feld.", "Bauern."),
+    W("d_wolle", "Was gaben die Schafe?", ["Wolle"], "Daraus macht man Pullover.", "Wolle."),
+  ];
+  const DMATCH = [
+    { id: "tiere", q: "Wie halfen die Tiere den Menschen? Ordne zu.", pairs: [["Huhn", "legt Eier"], ["Schaf", "gibt Wolle für Kleidung"], ["Kuh", "gibt Milch"], ["Pferd oder Ochse", "zieht Wagen und Pflug"]], tip: "Denk an das Wimmelbild: Was bekommt man von jedem Tier?" },
+    { id: "heute", q: "Damals und heute: Was passt zusammen? Ordne zu.", pairs: [["Brunnen", "Wasserhahn"], ["Markt", "Supermarkt"], ["Kerze", "Lampe mit Strom"], ["Fuhrwerk", "Lastwagen"]], tip: "Wofür benutzt man das? Was benutzen wir heute dafür?" },
+    { id: "arbeit", q: "Wer machte was? Ordne zu.", pairs: [["Männer", "Bauern oder Handwerker"], ["Frauen", "Feldarbeit, Kochen, Haushalt"], ["Kinder", "den Eltern bei der Arbeit helfen"], ["Fürsten", "das Land regieren"]], tip: "Lies den Infotext im Kopf noch einmal." },
+  ];
+  const DSELF = [
+    { id: "d_angst", q: "Stell dir vor, du bist ein Kind zur Zeit Luthers. Welche Gedanken und Ängste hast du? Nenne zwei.", model: "Hoffentlich haben wir heute genug zu essen. Ich habe Angst vor Krieg und vor der Pest. Ich habe Angst, nach dem Tod in die Hölle zu kommen. Hoffentlich werde ich nicht geschlagen. Ich würde so gern in die Schule gehen." },
+    { id: "d_heute", q: "Was ist bei dir heute anders als bei einem Kind damals? Nenne zwei Dinge.", model: "Ich darf in die Schule gehen und muss nicht arbeiten. Wir haben Strom und Wasser aus der Leitung. Wir haben genug zu essen. Kinder dürfen nicht geschlagen werden." },
+    { id: "d_markt", q: "Vergleiche den Markt damals mit einem Supermarkt heute.", model: "Damals kaufte man draußen an Ständen direkt beim Bauern oder Handwerker. Es gab weniger Waren und keine Kühlung. Heute gibt es im Supermarkt sehr viele Waren aus aller Welt, Kühlregale und eine Kasse." },
+    { id: "d_gott", q: "Warum hatten die Menschen damals Angst vor Gott? Was hat Luther dazu entdeckt?", model: "Sie sahen Gott als strengen Richter, der Sünden nach dem Tod bestraft. Sie wussten nicht, ob sie in den Himmel oder in die Hölle kommen. Luther entdeckte in der Bibel: Gott liebt die Menschen. Wer ihm vertraut, braucht keine Angst zu haben." },
+  ];
+  function damalsSpecs(opt) {
+    const o = opt || {}, specs = [];
+    for (const c of DCHOICE) specs.push({ kind: "c", id: c.id, key: "d:" + c.id, g: 1, cat: "choice" });
+    for (let i = 0; i < 6; i++) specs.push({ kind: "tf", i, key: "d:tf" + i, g: 1, cat: "tf" });
+    for (const w of DWRITE) specs.push({ kind: "w", id: w.id, key: "d:" + w.id, g: 1, cat: "write" });
+    for (const x of DMATCH) specs.push({ kind: "m", id: x.id, key: "d:m:" + x.id, g: 1, cat: "match" });
+    if (!o.noSelf) for (const x of DSELF) specs.push({ kind: "s", id: x.id, key: "d:" + x.id, g: 1, cat: "self" });
+    return specs;
+  }
+  function damalsTask(spec, r) {
+    const base = { key: spec.key, area: "damals" };
+    if (spec.kind === "c") { const c = DCHOICE.find((x) => x.id === spec.id); return choice(r, Object.assign(base, { q: c.q, tip: "Stell dir vor, wie die Menschen damals lebten: ohne Strom, ohne Wasserleitung, mit wenig Geld.", explain: c.explain }), c.ans, c.wrong.slice()); }
+    if (spec.kind === "w") { const w = DWRITE.find((x) => x.id === spec.id); return Object.assign(base, { type: "write", q: w.q, accept: w.accept, others: w.others, tip: w.tip, explain: w.explain }); }
+    if (spec.kind === "tf") return tfTask(DTF, base, r);
+    if (spec.kind === "m") {
+      const x = DMATCH.find((y) => y.id === spec.id), left = L.shuffle(x.pairs, r), right = L.shuffle(x.pairs, r);
+      return Object.assign(base, { type: "match", q: x.q, left: left.map((p) => p[0]), right: right.map((p) => p[1]), ans: left.map((p) => [right.indexOf(p)]), tip: x.tip, explain: x.pairs.map((p) => `${p[0]}: ${p[1]}`).join(" · ") });
+    }
+    if (spec.kind === "s") { const x = DSELF.find((y) => y.id === spec.id); return Object.assign(base, { type: "self", q: x.q, model: x.model, tip: "", explain: "" }); }
+    return null;
+  }
   /* ================= Wichtige Wörter (Grundbegriffe) ================= */
   // t: Begriff, d: Erklärung für Kinder, alt: weitere richtige Schreibweisen, z: Zusatzwissen
   const B = (t, d, alt, z) => ({ t, d, alt: alt || [], z: !!z });
@@ -308,8 +420,18 @@
     B("Gottes Reich", "Da, wo Gott bestimmt und die Menschen zu ihm gehören.", ["Reich Gottes", "Gottesreich"]),
     B("Jesus Christus", "Der Sohn Gottes. „Christus“ heißt: der von Gott Gesandte.", ["Jesus", "Christus"]),
     B("Sünde", "Etwas tun, das gegen Gottes Willen ist und anderen oder Gott wehtut.", ["Sünden"]),
+    B("Ablassprediger", "Ein Mann der Kirche, der den Leuten Ablassbriefe verkaufte. Er sagte: Wer bezahlt, dem vergibt Gott.", ["Prediger"]),
+    B("Vergebung", "Wenn jemand dir einen Fehler nicht mehr übel nimmt. Luther sagte: Gott vergibt, wenn man ihn darum bittet.", ["vergeben"]),
+    B("bereuen", "Es tut einem wirklich leid, dass man etwas falsch gemacht hat.", ["Reue", "bereut"]),
+    B("Petersdom", "Eine riesige Kirche in Rom. Mit dem Geld aus den Ablassbriefen sollte sie gebaut werden.", ["Peterskirche"]),
+    B("Fürst", "Ein Herrscher über ein Stück Land. Damals regierten Fürsten die Länder in Deutschland.", ["Fürsten"]),
+    B("Pest", "Eine schlimme ansteckende Krankheit, an der damals sehr viele Menschen starben."),
+    B("Brunnen", "Ein tiefes Loch in der Erde mit Wasser. Daraus holte man damals das Wasser mit Eimern."),
+    B("Handwerker", "Jemand, der mit den Händen Dinge herstellt, zum Beispiel ein Bäcker, ein Schmied oder ein Schuster.", ["Handwerk"]),
+    B("Mittelalter", "Die Zeit vor etwa 1500 bis 500 Jahren, mit Burgen, Rittern und Klöstern. Luther lebte am Ende dieser Zeit."),
+    B("Hölle", "Ein Ort der Strafe nach dem Tod. Davor hatten die Menschen damals große Angst."),
     B("Reformation", "Die Erneuerung der Kirche, die mit Luther anfing. Daraus entstand die evangelische Kirche.", [], true),
-    B("Ablassbrief", "Ein Zettel, den man damals kaufen konnte, damit einem Strafen für Sünden erlassen werden.", ["Ablass"], true),
+    B("Ablassbrief", "Ein Zettel, den man damals kaufen konnte, damit einem Strafen für Sünden erlassen werden.", ["Ablass"]),
   ];
   function begriffSpecs(opt) {
     const o = opt || {}, out = [];
@@ -382,8 +504,17 @@
     for (const w of WRITE) if (!(o.noZ && w.z)) specs.push({ kind: "w", id: w.id, key: "c:" + w.id, g: w.z ? 0.4 : 1, cat: "write" });
     specs.push({ kind: "life", v: 0, key: "c:life0", g: 1, cat: "order" }, { kind: "life", v: 1, key: "c:life1", g: 1, cat: "order" }, { kind: "life", v: 2, key: "c:life2", g: 1, cat: "order" });
     specs.push({ kind: "soli", v: 0, key: "c:soli0", g: 1, cat: "match" }, { kind: "soli", v: 1, key: "c:soli1", g: 1, cat: "match" });
+    WER.forEach((x, i) => specs.push({ kind: "wer", i, key: "c:wer" + i, g: x.m ? 1.5 : 1, cat: "wer" }));
+    specs.push({ kind: "wsort", v: 0, key: "c:wsort0", g: 1, cat: "match" }, { kind: "wsort", v: 1, key: "c:wsort1", g: 1, cat: "match" });
     if (!o.noSelf) for (const s of SELF) specs.push({ kind: "s", id: s.id, key: "c:" + s.id, g: 1, cat: "self" });
     return specs;
+  }
+  // 3 Aussagen, mindestens eine stimmt und eine stimmt nicht
+  function tfTask(list, base, r) {
+    const t = L.shuffle(list.filter((x) => x.v), r)[0], f = L.shuffle(list.filter((x) => !x.v), r)[0];
+    const third = L.shuffle(list.filter((x) => x !== t && x !== f), r)[0];
+    const rows = L.shuffle([t, f, third], r);
+    return Object.assign(base, { type: "tf", q: "Stimmt das? Tippe bei jeder Aussage.", rows, tip: "Nicht alle Aussagen sind falsch, und nicht alle sind richtig.", explain: rows.filter((x) => !x.v).map((x) => "„" + x.s + "“ stimmt nicht.").join(" ") });
   }
   function inhaltTask(spec, r) {
     const base = { key: spec.key, area: "inhalt" };
@@ -395,12 +526,16 @@
       const w = WRITE.find((x) => x.id === spec.id);
       return Object.assign(base, { type: "write", q: w.q, accept: w.accept, others: w.others, tip: w.tip, explain: w.explain, z: w.z });
     }
-    if (spec.kind === "tf") {
-      // 3 Aussagen, mindestens eine stimmt und eine stimmt nicht
-      const t = L.shuffle(TF.filter((x) => x.v), r)[0], f = L.shuffle(TF.filter((x) => !x.v), r)[0];
-      const third = L.shuffle(TF.filter((x) => x !== t && x !== f), r)[0];
-      const rows = L.shuffle([t, f, third], r);
-      return Object.assign(base, { type: "tf", q: "Stimmt das? Tippe bei jeder Aussage.", rows, tip: "Nicht alle Aussagen sind falsch, und nicht alle sind richtig.", explain: rows.filter((x) => !x.v).map((x) => "„" + x.s + "“ stimmt nicht.").join(" ") });
+    if (spec.kind === "tf") return tfTask(TF, base, r);
+    if (spec.kind === "wer") {
+      const x = WER[spec.i];
+      return choice(r, Object.assign(base, { q: "Wer sagt das?", quote: ["„" + x.s + "“"], tip: "Luther sagt: Gottes Liebe ist ein Geschenk. Der Ablassprediger will Geld.", explain: `Das sagt ${x.w === "L" ? WER_L : WER_A}.` }), x.w === "L" ? WER_L : WER_A, [x.w === "L" ? WER_A : WER_L]);
+    }
+    if (spec.kind === "wsort") {
+      // 4 Sprechblasen, je 2 von Luther und vom Ablassprediger; v0 nur vom Arbeitsblatt
+      const pool = (w) => L.shuffle(WER.filter((x) => x.w === w && (spec.v === 1 || x.m)), r).slice(0, 2);
+      const left = L.shuffle(pool("L").concat(pool("A")), r), right = [WER_L, "Ablassprediger"];
+      return Object.assign(base, { type: "match", q: "Zwei Kirchenmänner: Wer sagt was? Ordne jede Sprechblase zu.", left: left.map((x) => x.s), right, ans: left.map((x) => [x.w === "L" ? 0 : 1]), tip: "Wer will Geld? Wer sagt, dass Gottes Liebe ein Geschenk ist?", explain: left.map((x) => `${x.w === "L" ? "Luther" : "Ablassprediger"}: „${x.s}“`).join(" · ") });
     }
     if (spec.kind === "life") {
       const items = spec.v === 0 ? LIFE.slice() : spec.v === 1 ? LIFE.slice(0, 4) : LIFE.slice(1);
@@ -434,15 +569,15 @@
   }
   const LIED_W = { first: 1, next: 3, gap: 3, line: 1, where: 1, order: 1.5, recite: 0, rhyme: 1.5, rgap: 1.5 };
   const BEG_W = { bdef: 2, bterm: 1.5, bwrite: 1 };
-  const INH_W = { choice: 3, tf: 1.5, write: 2, order: 1, match: 1, self: 0.6 };
+  const INH_W = { choice: 3, tf: 1.5, write: 2, order: 1, match: 1, wer: 1.5, self: 0.6 };
+  const DAM_W = { choice: 3, tf: 1.5, write: 1.5, match: 1, self: 0.6 };
   function build(specs, make, n, stats, recent, rnd, typeW) {
     specs = specs.filter((s) => !typeW || typeW[s.cat || s.kind] !== 0);
     const chosen = L.sample(specs, n * 2, weightFn(specs, stats, recent, typeW), rnd), out = [];
     for (const s of chosen) { const t = make(s); if (t) out.push(t); if (out.length >= n) break; }
     return out;
   }
-  // mode: "lied" | "inhalt" | "mix" | "probe"; song: Zeilen oder Modell (darf leer sein)
-  // mode: "lied" | "bedeutung" | "begriffe" | "inhalt" | "probe" ("mix" = alter Name für "bedeutung"); song: Zeilen oder Modell (darf leer sein)
+  // mode: "lied" | "bedeutung" | "begriffe" | "inhalt" | "damals" | "probe" ("mix" = alter Name für "bedeutung"); song: Zeilen oder Modell (darf leer sein)
   function round(mode, song, n, stats, recent, seed, opt) {
     const r = rng(seed), o = opt || {};
     const m = song && song.sections ? song : parseSong(song || []);
@@ -450,6 +585,7 @@
     const lied = (k, w) => (k > 0 ? build(liedSpecs(m), (s) => liedTask(m, s, r), k, stats, recent, r, w || LIED_W) : []);
     const inh = (k, oo, w) => (k > 0 ? build(inhaltSpecs(oo), (s) => inhaltTask(s, r), k, stats, recent, r, w || INH_W) : []);
     const beg = (k, oo) => (k > 0 ? build(begriffSpecs(oo), (s) => begriffTask(s, r), k, stats, recent, r, BEG_W) : []);
+    const dam = (k, oo) => (k > 0 ? build(damalsSpecs(oo), (s) => damalsTask(s, r), k, stats, recent, r, DAM_W) : []);
     const bed = (k) => (k > 0 ? build(bedSpecs(m), (s) => bedTask(m, s, r), k, stats, recent, r, null) : []);
     const recite = () => { const ref = m.sections.map((s, i) => (s.kind === "refrain" ? i : -1)).filter((i) => i >= 0), si = pick(r, ref.concat(m.sections.map((_, i) => i))); return liedTask(m, { kind: "recite", si, key: `l:s:${si}` }, r); };
     const wieder = () => inhaltTask({ kind: "s", id: "s_wieder", key: "c:s_wieder" }, r);
@@ -457,10 +593,10 @@
     let out;
     if (mode === "probe") {
       const noZ = { noZ: true, noSelf: true };
-      if (!hasSong) { const b = Math.round(n * 0.25); out = L.shuffle(beg(b, noZ).concat(inh(n - 1 - b, noZ)), r); }
+      if (!hasSong) { const b = Math.round(n * 0.2), a = Math.round(n * 0.25); out = L.shuffle(beg(b, noZ).concat(dam(a, noZ), inh(n - 1 - b - a, noZ)), r); }
       else {
-        const nb = bedSpecs(m).length, k = Math.round(n * 0.35), d = Math.min(nb, Math.round(n * 0.25)), b = Math.round(n * 0.15);
-        out = L.shuffle(lied(k, Object.assign({}, LIED_W, { where: 0.5 })).concat(bed(d), beg(b, noZ)), r);
+        const nb = bedSpecs(m).length, k = Math.round(n * 0.3), d = Math.min(nb, Math.round(n * 0.2)), b = Math.round(n * 0.12), a = Math.round(n * 0.18);
+        out = L.shuffle(lied(k, Object.assign({}, LIED_W, { where: 0.5 })).concat(bed(d), beg(b, noZ), dam(a, noZ)), r);
         out = out.concat(L.shuffle(inh(n - 1 - out.length, noZ), r));
         out = L.shuffle(out, r);
       }
@@ -471,6 +607,7 @@
       out = L.shuffle(bed(d).concat(inh(n - 1 - d, { noSelf: true })), r);
       out.push(o.noRecite ? inh(1, { noSelf: true })[0] : recite());
     } else if (mode === "begriffe") out = beg(n);
+    else if (mode === "damals") out = dam(n);
     else out = inh(n);
     // keine Aufgabe doppelt
     const seen = new Set();
@@ -509,7 +646,7 @@
     return "";
   }
 
-  const api = { rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD };
+  const api = { rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD, WER, damalsSpecs, damalsTask, DCHOICE, DTF, DWRITE, DMATCH, DSELF };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEReli = api;
 })(typeof self !== "undefined" ? self : this);

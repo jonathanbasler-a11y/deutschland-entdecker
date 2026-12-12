@@ -49,8 +49,8 @@
     { xp: 0, name: "Neugierig" }, { xp: 100, name: "Thesen-Leser" }, { xp: 300, name: "Kirchentür-Kenner" },
     { xp: 600, name: "Wartburg-Wächter" }, { xp: 1000, name: "Bibel-Übersetzer" }, { xp: 1600, name: "Luther-Profi" },
   ];
-  const STEPS = [{ mode: "begriffe", name: "Wörter", icon: "📖" }, { mode: "lied", name: "Lied", icon: "🎵" }, { mode: "bedeutung", name: "Bedeutung", icon: "💡" }];
-  const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen" };
+  const STEPS = [{ mode: "begriffe", name: "Wörter", icon: "📖" }, { mode: "lied", name: "Lied", icon: "🎵" }, { mode: "bedeutung", name: "Bedeutung", icon: "💡" }, { mode: "damals", name: "Damals", icon: "🏘️" }];
+  const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen", damals: "🏘️ Leben damals" };
   const hasBed = () => hasSong() && RL.bedSpecs(song()).length > 0;
   // ohne Liedtext: Lied und Bedeutung gehen nicht, dann Luther-Wissen
   const modeFor = (m) => (!MODES[m] ? "inhalt" : (m === "lied" && !hasSong()) || (m === "bedeutung" && !hasBed()) ? "inhalt" : m);
@@ -78,7 +78,7 @@
     const noSong = !hasSong() ? `<section class="card rnosong"><h2>🎵 Liedtext fehlt noch</h2><p>Papa oder Mama tragen den Liedtext in der <b>Eltern-Übersicht</b> ein (Reiter „Reli“). Bis dahin übst du die Fragen zum Inhalt.</p></section>` : "";
     const btn = done
       ? `<div class="done-msg"><b>Heute geschafft! 🏆</b><span>Super! Wenn du magst: Mach die Probe-Arbeit oder übe noch eine Runde.</span></div>`
-      : `<button class="mode big" data-act="r-mission"><span class="ico">${STEPS[Math.min(step, 2)].icon}</span><div><b>${step === 0 ? "Los geht's" : "Weiter"}: Etappe ${Math.min(step, 2) + 1} von 3 · ${STEPS[Math.min(step, 2)].name}</b><br><span>3 kurze Etappen mit je 6 Aufgaben.</span></div></button>`;
+      : `<button class="mode big" data-act="r-mission"><span class="ico">${STEPS[Math.min(step, STEPS.length - 1)].icon}</span><div><b>${step === 0 ? "Los geht's" : "Weiter"}: Etappe ${Math.min(step, STEPS.length - 1) + 1} von ${STEPS.length} · ${STEPS[Math.min(step, STEPS.length - 1)].name}</b><br><span>${STEPS.length} kurze Etappen mit je 5 Aufgaben.</span></div></button>`;
     const last = s.probes.slice(-1)[0];
     app.innerHTML = `${core.header({ title: "Reli", ranks: RANKS, xp: s.xp, chips: chips() })}
       <div class="home rhome">
@@ -89,7 +89,8 @@
           <button class="mode big" data-act="r-play" data-v="lied"><span class="ico">🎵</span><div><b>Lied üben</b><br><span>Zeilen, Lückenwörter und Reime</span></div></button>` : ""}
           ${hasBed() ? `<button class="mode big" data-act="r-play" data-v="bedeutung"><span class="ico">💡</span><div><b>Was bedeutet das?</b><br><span>Was will das Lied mit dieser Zeile sagen?</span></div></button>` : ""}
           <button class="mode big" data-act="r-woerter"><span class="ico">📖</span><div><b>Wichtige Wörter</b><br><span>Was ist ein Mönch, ein Papst, eine These …?</span></div></button>
-          <button class="mode big" data-act="r-play" data-v="inhalt"><span class="ico">⛪</span><div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, die Wartburg, die vier „sola“</span></div></button>
+          <button class="mode big" data-act="r-play" data-v="inhalt"><span class="ico">⛪</span><div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, der Ablass, die Wartburg, die vier „sola“</span></div></button>
+          <button class="mode big" data-act="r-play" data-v="damals"><span class="ico">🏘️</span><div><b>Leben damals</b><br><span>Wie lebten Kinder und Erwachsene zur Zeit Luthers?</span></div></button>
           <button class="mode big" data-act="r-probe"><span class="ico">📝</span><div><b>Probe-Arbeit</b><br><span>${hasSong() ? "Lied und Inhalt" : "Inhalt"} gemischt, ohne Hilfe, mit Note zur Orientierung${last ? ` · zuletzt ${last.ok} von ${last.n}` : ""}</span></div></button>
         </div>
       </div>`;
@@ -133,10 +134,10 @@
     const step = mstep();
     if (step >= STEPS.length || RS().done[dayKey()]) return go("home");
     const st = STEPS[step], m = modeFor(st.mode);
-    newRound("mission", RL.round(m, song(), roundLen(6), RS().stats, RS().recent, seed()), { mstep: step, label: `Etappe ${step + 1} · ${m === st.mode ? st.name : "Luther-Wissen"}` });
+    newRound("mission", RL.round(m, song(), roundLen(5), RS().stats, RS().recent, seed()), { mstep: step, label: `Etappe ${step + 1} · ${m === st.mode ? st.name : "Luther-Wissen"}` });
   }
   function startProbe() {
-    newRound("probe", RL.round("probe", song(), roundLen(12), {}, [], seed()), { given: {}, label: "📝 Probe-Arbeit" });
+    newRound("probe", RL.round("probe", song(), roundLen(16), {}, [], seed()), { given: {}, label: "📝 Probe-Arbeit" });
   }
 
   /* ================= Spielbildschirm ================= */
@@ -374,7 +375,7 @@
   const okBy = (pre) => Object.entries(RS().stats).filter(([k]) => k.startsWith(pre)).reduce((a, [, v]) => a + v.ok, 0);
   const badges = [
     { id: "r_first", icon: "⛪", name: "Luther-Start", desc: "Die erste Reli-Runde geschafft", ok: () => RS().rounds >= 1 },
-    { id: "r_mission", icon: "🏰", name: "Wartburg-Tag", desc: "Alle 3 Reli-Etappen an einem Tag", ok: () => RS().missionsDone >= 1 },
+    { id: "r_mission", icon: "🏰", name: "Wartburg-Tag", desc: "Alle Reli-Etappen an einem Tag", ok: () => RS().missionsDone >= 1 },
     { id: "r_probe", icon: "📝", name: "Probe-Arbeit", desc: "Eine Reli-Probe-Arbeit geschafft", ok: () => RS().probes.length >= 1 },
     { id: "r_lied", icon: "🎵", name: "Liedkenner", desc: "30 Liedaufgaben richtig", ok: () => okBy("l:") >= 30 },
     { id: "r_soli", icon: "📜", name: "Vier mal sola", desc: "Die vier Grundsätze richtig zugeordnet", ok: () => okBy("c:soli") >= 1 },
@@ -396,7 +397,7 @@
       <section class="card"><h2>Reli: Stand</h2><p class="muted">${s.total} Aufgaben · ${s.rounds} Runden · ${s.missionsDone} Trainingstage · ${weak} Aufgaben brauchen noch Übung.</p>
         ${probeRows ? `<table class="tbl"><thead><tr><th>Probe vom</th><th>Richtig</th><th>Note (Orientierung)</th></tr></thead><tbody>${probeRows}</tbody></table>` : `<p class="muted">Noch keine Probe-Arbeit.</p>`}</section>
       <section class="card"><h2>Einstellungen Reli</h2><div class="setgrid"><label for="r-date">Datum der Reli-Arbeit</label><input type="date" id="r-date" value="${esc(s.date)}"></div>
-        <p class="muted">Die Tagesmission hat 3 Etappen: wichtige Wörter (Mönch, Kloster, Papst, These, Kirchenbann …), das Lied (Zeilen, Lückenwörter, Reime) und die Bedeutung einzelner Liedzeilen. Die Erklärungen und Fragen zum Inhalt sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“). Für „Was bedeutet das?“ sucht die App die passenden Stellen im eingefügten Liedtext. Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
+        <p class="muted">Die Tagesmission hat 4 Etappen: wichtige Wörter (Mönch, Kloster, Papst, These, Kirchenbann, Ablassprediger, Pest …), das Lied (Zeilen, Lückenwörter, Reime), die Bedeutung einzelner Liedzeilen und das Leben damals (Zeit Luthers: Brunnen, kein Strom, Kinderarbeit, Schulgeld, Angst vor Gott als Richter; Leben in der Stadt im Mittelalter). Die Erklärungen und Fragen sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“, „Wer sagt das?“: Luther oder der Ablassprediger). Für „Was bedeutet das?“ sucht die App die passenden Stellen im eingefügten Liedtext. Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
   }
   function bindParents() {
     const s = RS();

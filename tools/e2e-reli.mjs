@@ -88,6 +88,17 @@ await playAll();
 let s = await RS();
 check((await p.textContent(".kresults .score")).trim() === "4 / 4" && s.xp >= 40 && s.rounds === 1 && s.total === 4, `Runde geschafft: 4 / 4, ${s.xp} Punkte`);
 
+// 2b) Leben damals: eigene Runde, Zuordnen mit langen Sprechblasen passt aufs Handy
+await p.click('[data-act="home"]');
+await p.waitForSelector(".rhome");
+await p.click('[data-act="r-play"][data-v="damals"]');
+await p.waitForSelector(".rgame");
+check((await cur()).area === "damals", "Leben damals startet");
+await playAll();
+check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Leben damals: Runde geschafft");
+await p.click('[data-act="home"]');
+await p.waitForSelector(".rhome");
+
 // 3) Liedtext in der Eltern-Übersicht einfügen (mit eingeschleustem HTML)
 await openParents();
 await p.click('.ptabs [data-v="reli"]');
@@ -155,9 +166,13 @@ await playAll();
 check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Lied-Runde geschafft");
 
 // 6) Zweiter Versuch und Lösung: zweimal falsch -> Lösung, Aufgabe kommt später noch einmal
-await p.click('[data-act="r-again"]');
-await p.waitForSelector(".rgame");
-for (let k = 0; k < 10; k++) { t = await cur(); if (t && t.type === "choice") break; await solve(); }
+// (bis zu 5 Runden, bis eine Auswahlaufgabe kommt; welche kommt, hängt vom Zufall ab)
+for (let rr = 0; rr < 5 && !(t && t.type === "choice"); rr++) {
+  await p.click('[data-act="r-again"]');
+  await p.waitForSelector(".rgame");
+  for (let k = 0; k < 10; k++) { t = await cur(); if (!t || t.type === "choice") break; await solve(); }
+  if (!(t && t.type === "choice")) await p.waitForSelector(".kresults");
+}
 if (t && t.type === "choice") {
   const len0 = t.len, w = [0, 1, 2, 3].filter((x) => x !== t.ans);
   await p.click(`.kopts .opt[data-v="${w[0]}"]`);
@@ -169,17 +184,19 @@ if (t && t.type === "choice") {
   check((await p.textContent(".kresults")).includes("Das üben wir noch"), "Ergebnis: falsche Aufgabe steht unter „Das üben wir noch“");
 } else check(false, "keine Auswahlaufgabe gefunden");
 
-// 7) Tagesmission: 3 Etappen
+// 7) Tagesmission: 4 Etappen (Wörter, Lied, Bedeutung, Leben damals)
 await p.click('[data-act="home"]');
 await p.waitForSelector(".rhome");
-for (let st = 0; st < 3; st++) {
+check((await p.textContent(".rhome .mission")).includes("von 4"), "Mission zeigt 4 Etappen");
+for (let st = 0; st < 4; st++) {
   await p.click('[data-act="r-mission"]');
   await p.waitForSelector(".rgame");
   await playAll();
-  if (st < 2) { check((await p.textContent(".kresults h1")).includes(`Etappe ${st + 1} geschafft`), `Etappe ${st + 1} geschafft`); await p.click('[data-act="home"]'); await p.waitForSelector(".rhome"); }
+  if (st === 3) check((await p.evaluate(() => window.__DE_R.R.results.every((x) => x.t.area === "damals"))), "Etappe 4 übt Leben damals");
+  if (st < 3) { check((await p.textContent(".kresults h1")).includes(`Etappe ${st + 1} geschafft`), `Etappe ${st + 1} geschafft`); await p.click('[data-act="home"]'); await p.waitForSelector(".rhome"); }
 }
 s = await RS();
-check((await p.textContent(".kresults h1")).includes("Für heute geschafft") && s.missionsDone === 1 && !!(await p.$('.kresults [data-act="r-probe"]')), "Mission: alle 3 Etappen, danach Probe-Arbeit angeboten");
+check((await p.textContent(".kresults h1")).includes("Für heute geschafft") && s.missionsDone === 1 && !!(await p.$('.kresults [data-act="r-probe"]')), "Mission: alle 4 Etappen, danach Probe-Arbeit angeboten");
 check(await p.evaluate(() => !!window.__DE.S.badges.r_mission), "Abzeichen „Wartburg-Tag“");
 
 // 8) Probe-Arbeit: ohne Rückmeldung, am Ende Note und Lösungen
