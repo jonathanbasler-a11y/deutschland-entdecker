@@ -130,9 +130,40 @@ check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast
   check(R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !/^c:z_/.test(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte");
 }
 
+// 4a) Zwei Kirchenmänner (Wer sagt das?) und Leben damals
+{
+  check(R.WER.filter((x) => x.w === "L" && x.m).length >= 3 && R.WER.filter((x) => x.w === "A" && x.m).length >= 3, "Sprechblasen vom Arbeitsblatt: je 3 von Luther und vom Ablassprediger");
+  let ok = true;
+  for (const s of R.inhaltSpecs().filter((x) => x.kind === "wer" || x.kind === "wsort")) for (let sd = 1; sd <= 8; sd++) {
+    const t = R.inhaltTask(s, R.rng(sd));
+    if (t.type === "match") { if (!(t.left.length === 4 && R.check(t, t.ans.map((a) => a.slice())).ok && !R.check(t, t.ans.map((a) => [1 - a[0]])).ok && t.ans.filter((a) => a[0] === 0).length === 2)) ok = false; }
+    else if (!(t.opts.length === 2 && R.check(t, t.ans).ok && !R.check(t, 1 - t.ans).ok && t.quote)) ok = false;
+  }
+  check(ok, "Wer sagt das? Auswahl und Zuordnen eindeutig");
+  check(R.DCHOICE.length >= 20 && new Set(R.DCHOICE.map((c) => c.id)).size === R.DCHOICE.length && new Set(R.DCHOICE.map((c) => c.q)).size === R.DCHOICE.length, `Leben damals: ${R.DCHOICE.length} verschiedene Auswahlfragen`);
+  check(R.DCHOICE.every((c) => c.wrong.length === 3 && new Set([c.ans, ...c.wrong].map(L.norm)).size === 4), "Leben damals: jede Auswahlfrage hat 3 verschiedene falsche Antworten");
+  const tv = R.DTF.filter((x) => x.v).length, tf = R.DTF.length - tv;
+  check(Math.abs(tv - tf) <= 1 && R.DTF.length >= 16, `Leben damals: Wahr/Falsch ausgewogen (${tv} stimmt, ${tf} stimmt nicht)`);
+  check(R.DMATCH.every((x) => x.pairs.length === 4 && new Set(x.pairs.map((p) => p[1])).size === 4), "Leben damals: Zuordnungen mit 4 verschiedenen Paaren");
+  ok = true;
+  for (const s of R.damalsSpecs()) for (let sd = 1; sd <= 8; sd++) {
+    const t = R.damalsTask(s, R.rng(sd));
+    if (!t || !t.q || t.area !== "damals") { ok = false; console.log("  fehlt", s.key); continue; }
+    if (t.type === "choice" && !(R.check(t, t.ans).ok && t.opts.filter((_, i) => R.check(t, i).ok).length === 1)) ok = false;
+    if (t.type === "write" && !R.check(t, t.accept[0]).ok) ok = false;
+    if (t.type === "tf" && !(R.check(t, t.rows.map((x) => x.v)).ok && t.rows.some((x) => x.v) && t.rows.some((x) => !x.v))) ok = false;
+    if (t.type === "match" && !(R.check(t, t.ans.map((a) => a.slice())).ok && !R.check(t, t.ans.map((a) => [(a[0] + 1) % 4])).ok)) ok = false;
+    if (t.type === "self" && !t.model) ok = false;
+    if (!R.solution(t)) ok = false;
+  }
+  check(ok, "Leben damals: jede Aufgabe lösbar und eindeutig (mit 8 Zufallszahlen)");
+  const h = R.damalsTask({ kind: "w", id: "d_hoelle", key: "d:d_hoelle" }, R.rng(1));
+  check(R.check(h, "Hölle").ok && R.check(h, "holle").ok && !R.check(h, "Himmel").ok, "Hölle: ohne Umlaut richtig, Himmel falsch");
+}
+
 // 4b) Wichtige Wörter: jeder Begriff mit Erklärung, alle Aufgaben eindeutig
 {
-  check(R.BEGRIFFE.length >= 20 && ["Mönch", "Kloster", "Papst", "Kaiser", "These", "Kirchenbann", "Theologe", "Junker", "Bibel", "Gnade", "Glaube"].every((w) => R.BEGRIFFE.some((b) => b.t === w)), `Grundbegriffe vorhanden (${R.BEGRIFFE.length})`);
+  check(R.BEGRIFFE.length >= 20 && ["Mönch", "Kloster", "Papst", "Kaiser", "These", "Kirchenbann", "Theologe", "Junker", "Bibel", "Gnade", "Glaube", "Ablassprediger", "Pest", "Fürst", "Brunnen"].every((w) => R.BEGRIFFE.some((b) => b.t === w)), `Grundbegriffe vorhanden (${R.BEGRIFFE.length})`);
   check(new Set(R.BEGRIFFE.map((b) => b.t)).size === R.BEGRIFFE.length && new Set(R.BEGRIFFE.map((b) => b.d)).size === R.BEGRIFFE.length, "Begriffe und Erklärungen ohne Doppelte");
   let ok = true;
   for (const sp of R.begriffSpecs()) for (let sd = 1; sd <= 6; sd++) {
@@ -168,8 +199,8 @@ const BEDTXT = "Strophe 9\n" + R.BEDEUTUNG.map((d, i) => `kurz ${i}\nZeile ${i} 
 {
   const lines = R.toLines(SONG);
   const lines2 = R.toLines(SONG + "\n" + BEDTXT);
-  for (const mode of ["lied", "inhalt", "bedeutung", "begriffe", "probe"]) {
-    const n = mode === "probe" ? 12 : 8;
+  for (const mode of ["lied", "inhalt", "bedeutung", "begriffe", "damals", "probe"]) {
+    const n = mode === "probe" ? 16 : 8;
     for (let sd = 1; sd <= 40; sd++) {
       const r = R.round(mode, mode === "bedeutung" || mode === "probe" ? lines2 : lines, n, {}, [], sd);
       assert.equal(r.length, n, `${mode} hat ${n} Aufgaben (Zufall ${sd}): ${r.length}`);
@@ -177,17 +208,18 @@ const BEDTXT = "Strophe 9\n" + R.BEDEUTUNG.map((d, i) => `kurz ${i}\nZeile ${i} 
       if (mode === "lied") assert.ok(r.every((t) => t.area === "lied" && t.type !== "self"));
       if (mode === "inhalt") assert.ok(r.every((t) => t.area === "inhalt"));
       if (mode === "begriffe") assert.ok(r.every((t) => t.area === "begriffe"));
-      if (mode === "probe") { assert.ok(["lied", "inhalt", "bedeutung", "begriffe"].every((a) => r.some((t) => t.area === a)), "Probe mischt alles: " + r.map((t) => t.area).join(",")); assert.ok(r.filter((t) => t.type === "self").length === 1 && r[n - 1].type === "self"); assert.ok(!r.some((t) => t.z)); }
+      if (mode === "damals") assert.ok(r.every((t) => t.area === "damals"));
+      if (mode === "probe") { assert.ok(["lied", "inhalt", "bedeutung", "begriffe", "damals"].every((a) => r.some((t) => t.area === a)), "Probe mischt alles: " + r.map((t) => t.area).join(",")); assert.ok(r.filter((t) => t.type === "self").length === 1 && r[n - 1].type === "self"); assert.ok(!r.some((t) => t.z)); }
       if (mode === "bedeutung") assert.ok(r.filter((t) => t.area === "bedeutung").length >= 4 && r.slice(0, -1).every((t) => t.area === "bedeutung" || t.area === "inhalt") && r[n - 1].type === "self" && r[n - 1].say);
     }
   }
-  check(true, "Runden: Länge, ohne Doppelte, richtige Bereiche, Probe mischt Lied, Bedeutung, Wörter und Inhalt (je 40 Zufallszahlen)");
+  check(true, "Runden: Länge, ohne Doppelte, richtige Bereiche, Probe mischt Lied, Bedeutung, Wörter, Inhalt und Leben damals (je 40 Zufallszahlen)");
   // Abwechslung: über 10 Lied-Runden viele verschiedene Aufgaben und Arten
   const keys = new Set(), types = new Set();
   for (let sd = 1; sd <= 10; sd++) for (const t of R.round("lied", lines, 8, {}, [], sd)) { keys.add(t.key); types.add(t.type); }
   check(keys.size >= 35 && types.size >= 4, `Abwechslung im Lied: ${keys.size} verschiedene Aufgaben, Arten: ${[...types].join(", ")}`);
   // ohne Liedtext: nur Inhalt, auch in der Probe
-  for (const mode of ["lied", "bedeutung", "mix", "probe"]) { const r = R.round(mode, [], 8, {}, [], 3); check(r.length === 8 && r.every((t) => t.area === "inhalt" || (mode === "probe" && t.area === "begriffe")), `ohne Liedtext: ${mode} übt nur Inhalt${mode === "probe" ? " und Wörter" : ""}`); }
+  for (const mode of ["lied", "bedeutung", "mix", "probe"]) { const r = R.round(mode, [], 8, {}, [], 3); check(r.length === 8 && r.every((t) => t.area === "inhalt" || (mode === "probe" && (t.area === "begriffe" || t.area === "damals"))), `ohne Liedtext: ${mode} übt nur Inhalt${mode === "probe" ? ", Wörter und Leben damals" : ""}`); }
   // oft falsch kommt öfter, eben gesehen seltener
   const wrongKey = "c:moench", stats = { [wrongKey]: { n: 3, ok: 0, last: 0 } };
   let withW = 0, recentW = 0;
