@@ -79,6 +79,28 @@
   }
   const allLines = (m) => m.sections.flatMap((s, si) => s.lines.map((l, i) => ({ l, si, i })));
   const short = (s, n = 70) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+  // Reime: Wortende ab dem letzten betonten Selbstlaut, nach Klang („Kaiser“ = „leiser“, „Tod“ = „droht“)
+  const lastWord = (line) => { const w = words(line); return w.length ? w[w.length - 1] : ""; };
+  function rhymeKey(word) {
+    const s = L.sound(word), gs = [...s.matchAll(/[aeiou]+/g)];
+    if (!gs.length) return s;
+    let g = gs[gs.length - 1];
+    if (gs.length > 1 && g[0] === "e" && /^e[nrlmst]{0,2}$/.test(s.slice(g.index))) g = gs[gs.length - 2];
+    return s.slice(g.index);
+  }
+  // Reimpaare im selben Teil: Zeile i reimt sich auf Zeile j (bis zu 3 Zeilen weiter)
+  function rhymes(m) {
+    const out = [];
+    m.sections.forEach((s, si) => s.lines.forEach((a, i) => {
+      const wa = lastWord(a);
+      if (!/^[A-Za-zÄÖÜäöüß]{2,}$/.test(wa)) return;
+      for (let j = i + 1; j <= i + 3 && j < s.lines.length; j++) {
+        const wb = lastWord(s.lines[j]);
+        if (/^[A-Za-zÄÖÜäöüß]{2,}$/.test(wb) && nl(wa) !== nl(wb) && rhymeKey(wa).length >= 2 && rhymeKey(wa) === rhymeKey(wb)) { out.push({ si, i, j, a: wa, b: wb }); break; }
+      }
+    }));
+    return out;
+  }
   // Liste aller möglichen Liedaufgaben (nur Bauplan), jede mit festem Schlüssel
   function liedSpecs(m) {
     const specs = [], all = allLines(m);
@@ -99,6 +121,10 @@
       }
       specs.push({ kind: "recite", si, key: `l:s:${si}`, g: ref });
     });
+    for (const x of rhymes(m)) {
+      specs.push({ kind: "rhyme", si: x.si, i: x.i, j: x.j, key: `l:rh:${x.si}:${x.i}`, g: 1 });
+      specs.push({ kind: "rgap", si: x.si, i: x.i, j: x.j, key: `l:rg:${x.si}:${x.i}`, g: 1 });
+    }
     return specs;
   }
   // Zeilen, die nach einer Zeile kommen können (falls dieselbe Zeile mehrmals im Lied steht)
@@ -153,6 +179,17 @@
       const items = L0.slice(spec.i, spec.i + spec.len);
       return Object.assign(base, { type: "order", q: `Bring die Zeilen aus ${s.label} in die richtige Reihenfolge.`, items, pool: L.shuffle(items, r), tip: `Die erste Zeile fängt mit „${words(items[0])[0]}“ an.`, explain: items.join(" / ") });
     }
+    if (spec.kind === "rhyme") {
+      const a = lastWord(L0[spec.i]), b = lastWord(L0[spec.j]), key = rhymeKey(a), seen = new Set([nl(a), nl(b)]), wrong = [];
+      for (const x of L.shuffle(allLines(m), r)) { const w = lastWord(x.l); if (!/^[A-Za-zÄÖÜäöüß]{3,}$/.test(w) || seen.has(nl(w)) || rhymeKey(w) === key) continue; seen.add(nl(w)); wrong.push(w); if (wrong.length >= 3) break; }
+      if (wrong.length < 3) return null;
+      return choice(r, Object.assign(base, { q: `Welches Wort reimt sich im Lied auf „${a}“?`, quote: [L0[spec.i]], tip: `Sprich „${a}“ laut und hör auf das Ende.`, explain: `„${a}“ reimt sich auf „${b}“.` }), b, wrong);
+    }
+    if (spec.kind === "rgap") {
+      const a = lastWord(L0[spec.i]), b = lastWord(L0[spec.j]), lb = L0[spec.j], k = lb.lastIndexOf(b);
+      const mid = L0.slice(spec.i, spec.j);
+      return Object.assign(base, { type: "write", q: "Welches Reimwort fehlt am Ende?", quote: mid.concat(lb.slice(0, k) + "＿＿＿" + lb.slice(k + b.length)), accept: [b], others: [a], tip: `Es reimt sich auf „${a}“.`, explain: `„${a}“ reimt sich auf „${b}“.` });
+    }
     if (spec.kind === "recite") {
       return Object.assign(base, { type: "self", say: true, q: `Sag „${s.label}“ auswendig auf, laut oder leise. Dann schau nach, ob alles stimmt.`, model: L0.join("\n"), tip: "Fang einfach an. Wenn du hängst, schau kurz nach.", explain: "" });
     }
@@ -177,16 +214,13 @@
     C("himmel", "Was wollte Luther mit seinen Thesen sagen?", "Man kommt nicht durch die Kirche in den Himmel.", ["Wer der Kirche viel Geld gibt, kommt in den Himmel.", "Nur Mönche kommen in den Himmel.", "Die Bibel ist nicht so wichtig."], "In den Himmel bringt uns nicht die Kirche, sondern Gottes Liebe."),
     C("stress", "Mit wem bekam Luther großen Ärger?", "Mit dem Papst und dem Kaiser", ["Mit seinen Eltern", "Mit dem König von Frankreich", "Mit den anderen Mönchen im Kloster"], "Der Papst (Chef der Kirche) und der Kaiser waren gegen ihn."),
     C("droht", "Was drohte Luther?", "Der Ausschluss aus der Kirche und sogar der Tod", ["Eine kleine Geldstrafe", "Ein Jahr Hausarrest", "Gar nichts"], "Das war sehr gefährlich für ihn."),
-    C("bann", "Was bedeutet Kirchenbann?", "Man wird aus der Kirche ausgeschlossen.", ["Man wird zum Papst gewählt.", "Man darf eine neue Kirche bauen.", "Man muss jeden Tag in die Kirche gehen."], "Wer im Kirchenbann war, gehörte nicht mehr zur Kirche."),
     C("studiert", "Was tat Luther, bevor er sich entschied?", "Er studierte, dachte lange nach und stritt mit bekannten Theologen.", ["Er fragte nur seinen besten Freund.", "Er warf eine Münze.", "Er gab sofort nach."], "Er hat alles gründlich durchdacht."),
-    C("theologe", "Was ist ein Theologe?", "Jemand, der viel über Gott und die Bibel weiß und darüber forscht", ["Ein Soldat des Kaisers", "Ein Baumeister für Kirchen", "Ein Händler auf dem Markt"], "Theologie ist die Wissenschaft von Gott und dem Glauben."),
     C("stehe", "Luther sollte seine Meinung zurücknehmen. Was rief er?", "„Dazu stehe ich, Gott helfe mir!“", ["„Ich nehme alles zurück!“", "„Der Papst hat recht!“", "„Ich gehe zurück ins Kloster!“"], "Er nahm nichts zurück. Oft hört man den Satz auch so: „Hier stehe ich …“"),
     C("joerg", "Wie nannte sich Luther in seinem Versteck?", "Junker Jörg", ["Bruder Martin", "Ritter Kunz", "Kaiser Karl"], "Als Junker Jörg erkannte ihn niemand."),
     C("wartburg", "Wo versteckte sich Luther?", "Auf der Wartburg", ["In Rom", "In seinem Kloster", "In einer Höhle"], "Die Wartburg ist eine Burg. Dort war er sicher."),
     C("uebersetzt", "Was machte Luther auf der Wartburg?", "Er übersetzte die Bibel ins Deutsche.", ["Er schrieb neue Thesen für den Papst.", "Er baute eine Kirche.", "Er lernte Latein."], "Nach und nach übersetzte er die ganze Bibel."),
     C("warum_dt", "Warum war die Bibel auf Deutsch so wichtig?", "Jetzt konnten die Menschen die Bibel in ihrer eigenen Sprache lesen.", ["Weil Deutsch die Sprache des Papstes war.", "Weil sie dann bunte Bilder hatte.", "Weil sie dann nur noch Mönche lesen durften."], "Vorher gab es die Bibel fast nur auf Latein. Das verstanden die meisten nicht."),
     C("maul", "„Luther hat dem Volk aufs Maul geschaut.“ Was heißt das?", "Er schrieb so, wie die Leute wirklich sprechen.", ["Er passte auf, ob die Leute die Wahrheit sagen.", "Er verbot den Leuten das Reden.", "Er schrieb nur für gelehrte Leute."], "Deshalb konnten alle seine Bibel gut verstehen."),
-    C("fibel", "Für die deutsche Sprache wurde Luthers Bibel wie eine Fibel. Was ist eine Fibel?", "Ein Buch, mit dem man lesen lernt", ["Ein Gebet", "Ein Kirchenlied", "Eine Landkarte"], "Viele lernten mit Luthers Bibel Deutsch lesen, und sie prägte unsere Sprache."),
     C("latein", "In welcher Sprache schrieb Luther die vier Grundsätze (sola …)?", "Latein", ["Deutsch", "Englisch", "Griechisch"], "Latein war damals die Sprache der Gelehrten und der Kirche."),
     C("wieder", "Was hat Luther „wiederentdeckt“?", "Etwas, das schon immer in der Bibel stand", ["Einen alten Schatz", "Ein verlorenes Kloster", "Eine neue Sprache"], "Es stand schon immer in der Bibel, aber viele hatten es vergessen."),
     C("anzahl", "Wie viele Grundsätze mit „sola“ oder „solus“ gibt es im Lied?", "4", ["3", "5", "95"], "sola gratia, solus Christus, sola scriptura, sola fide."),
@@ -249,6 +283,98 @@
     { id: "s_dt", q: "Warum übersetzte Luther die Bibel ins Deutsche?", model: "Damit alle Menschen die Bibel selbst lesen und verstehen können, nicht nur Gelehrte, die Latein können." },
     { id: "s_soli", q: "Nenne die vier Grundsätze auf Latein und sag, was sie bedeuten.", model: SOLI.map((x) => `${x.la}: ${x.de}`).join(", ") + "." },
   ];
+  /* ================= Wichtige Wörter (Grundbegriffe) ================= */
+  // t: Begriff, d: Erklärung für Kinder, alt: weitere richtige Schreibweisen, z: Zusatzwissen
+  const B = (t, d, alt, z) => ({ t, d, alt: alt || [], z: !!z });
+  const BEGRIFFE = [
+    B("Mönch", "Ein Mann, der im Kloster lebt und sein Leben ganz Gott schenkt. Er betet viel und arbeitet."),
+    B("Kloster", "Ein Haus, in dem Mönche oder Nonnen zusammen leben, beten und arbeiten."),
+    B("Papst", "Der Chef der katholischen Kirche. Er wohnt in Rom."),
+    B("Kaiser", "Der mächtigste Herrscher. Damals regierte er über Deutschland und andere Länder."),
+    B("Kirche", "Die Gemeinschaft der Christen. So heißt auch das Gebäude, in dem Gottesdienst gefeiert wird."),
+    B("These", "Eine Behauptung, über die man reden und streiten will.", ["Thesen"]),
+    B("Kirchenbann", "Eine Strafe der Kirche: Man wird aus der Kirche ausgeschlossen.", ["Bann"]),
+    B("Prozess", "Eine Verhandlung wie vor Gericht. Dort wird entschieden, ob jemand Unrecht getan hat."),
+    B("Theologe", "Jemand, der viel über Gott, den Glauben und die Bibel gelernt hat und darüber forscht.", ["Theologen"]),
+    B("Junker", "Ein junger Adliger, so ähnlich wie ein Ritter."),
+    B("Wartburg", "Eine Burg in Thüringen. Dort versteckte sich Luther und übersetzte die Bibel.", ["Burg"]),
+    B("Bibel", "Das heilige Buch der Christen. Darin stehen Geschichten von Gott und von Jesus."),
+    B("übersetzen", "Einen Text in eine andere Sprache bringen, zum Beispiel von Latein in Deutsch.", ["übersetzt", "Übersetzung"]),
+    B("Latein", "Eine sehr alte Sprache. Damals schrieben die Kirche und die Gelehrten auf Latein.", ["Lateinisch"]),
+    B("Fibel", "Ein Buch, mit dem Kinder lesen lernen."),
+    B("Gnade", "Ein Geschenk, das man sich nicht verdienen muss: Gott liebt uns einfach so."),
+    B("Glaube", "Gott vertrauen, auch wenn man ihn nicht sehen kann.", ["Glauben"]),
+    B("Volk", "Die vielen einfachen Menschen in einem Land."),
+    B("Gottes Reich", "Da, wo Gott bestimmt und die Menschen zu ihm gehören.", ["Reich Gottes", "Gottesreich"]),
+    B("Jesus Christus", "Der Sohn Gottes. „Christus“ heißt: der von Gott Gesandte.", ["Jesus", "Christus"]),
+    B("Sünde", "Etwas tun, das gegen Gottes Willen ist und anderen oder Gott wehtut.", ["Sünden"]),
+    B("Reformation", "Die Erneuerung der Kirche, die mit Luther anfing. Daraus entstand die evangelische Kirche.", [], true),
+    B("Ablassbrief", "Ein Zettel, den man damals kaufen konnte, damit einem Strafen für Sünden erlassen werden.", ["Ablass"], true),
+  ];
+  function begriffSpecs(opt) {
+    const o = opt || {}, out = [];
+    BEGRIFFE.forEach((b, i) => {
+      if (o.noZ && b.z) return;
+      const g = b.z ? 0.4 : 1;
+      out.push({ kind: "bdef", i, key: "w:d:" + i, g, cat: "bdef" }, { kind: "bterm", i, key: "w:t:" + i, g, cat: "bterm" }, { kind: "bwrite", i, key: "w:w:" + i, g, cat: "bwrite" });
+    });
+    return out;
+  }
+  function begriffTask(spec, r) {
+    const b = BEGRIFFE[spec.i], others = BEGRIFFE.filter((x) => x !== b && !x.z);
+    const base = { key: spec.key, area: "begriffe", z: b.z };
+    if (spec.kind === "bdef") return choice(r, Object.assign(base, { q: `Was bedeutet „${b.t}“?`, tip: "Lies jede Erklärung genau. Welche passt zu dem Wort?", explain: `${b.t}: ${b.d}` }), b.d, L.shuffle(others, r).slice(0, 3).map((x) => x.d));
+    if (spec.kind === "bterm") return choice(r, Object.assign(base, { q: `Welches Wort passt? ${b.d}`, tip: "Lies den Satz noch einmal langsam.", explain: `${b.t}: ${b.d}` }), b.t, L.shuffle(others, r).slice(0, 3).map((x) => x.t));
+    if (spec.kind === "bwrite") return Object.assign(base, { type: "write", q: `Welches Wort ist gemeint? ${b.d}`, accept: [b.t].concat(b.alt), others: others.map((x) => x.t), tip: `Es fängt mit „${b.t[0]}“ an.`, explain: `${b.t}: ${b.d}` });
+    return null;
+  }
+
+  /* ================= Was bedeutet diese Stelle im Lied? ================= */
+  // Die Zeile kommt aus dem eingefügten Liedtext (Suche nach Stichwörtern m), die Erklärungen sind eigene Worte.
+  // n: so viele Zeilen ab der gefundenen; eine kurze Zeile davor (Satzanfang) wird mit gezeigt.
+  // top: Thema; falsche Antworten kommen aus anderen Themen (plus w, ein typisches Missverständnis).
+  const D = (id, top, m, n, a, w) => ({ id, top, m, n, a, w });
+  const BEDEUTUNG = [
+    D("moench", "leben", ["mönch"], 1, "Luther lebte im Kloster und gab sich als Mönch ganz besonders viel Mühe.", "Luther war ein Mönch, der sich keine Mühe gab."),
+    D("gefaellt", "leben", ["gefällt"], 1, "Egal wie sehr er sich anstrengte: Aus eigener Kraft konnte er nicht so leben, dass Gott zufrieden ist.", "Luther war Gott egal, deshalb gab er sich keine Mühe."),
+    D("thesen", "thesen", ["thesen"], 2, "Er hängte seine Thesen öffentlich an die Kirchentür, damit alle sie lesen und darüber reden.", "Er versteckte seine Thesen, damit der Papst sie nicht findet."),
+    D("himmel", "lehre", ["himmel"], 1, "Man kommt nicht in den Himmel, weil man der Kirche gehorcht oder ihr Geld gibt.", "Nur wer der Kirche viel Geld gibt, kommt in den Himmel."),
+    D("wieder", "lehre", ["wiederentdeckt"], 2, "Was Luther lehrte, war nicht neu. Es stand schon immer in der Bibel, war aber vergessen worden.", "Luther hat eine ganz neue Bibel erfunden."),
+    D("latein", "lehre", ["latein"], 2, "Er schrieb in kurzen lateinischen Sätzen auf, wie Menschen zu Gott finden.", "Er verbot den Menschen, Latein zu sprechen."),
+    D("gratia", "lehre", ["gratia"], 2, "Gott liebt uns einfach so, wie ein Geschenk. Diese Liebe müssen wir uns nicht verdienen.", "Gott liebt nur die Menschen, die viel Gutes tun."),
+    D("christus", "lehre", ["solus"], 2, "Durch Jesus ist der Weg zu Gott offen.", "Nur der Papst kann den Weg zu Gott öffnen."),
+    D("scriptura", "lehre", ["scriptura"], 2, "In der Bibel steht, wie wir zu Gott finden.", "Die Bibel ist unwichtig, man muss nur tun, was der Papst sagt."),
+    D("fide", "lehre", ["fide"], 2, "Wer Gott vertraut, gehört zu ihm. Dafür muss man nichts kaufen und nichts leisten.", "Nur wer am meisten betet, gehört zu Gottes Reich."),
+    D("stress", "streit", ["papst", "kaiser"], 1, "Der Chef der Kirche und der mächtigste Herrscher waren gegen Luther.", "Der Papst und der Kaiser lobten Luther für seine Thesen."),
+    D("prozess", "streit", ["prozess"], 1, "Bei der Verhandlung gegen ihn wurde Luther vorsichtiger, weil es gefährlich für ihn war.", "Luther gewann die Verhandlung sofort und feierte."),
+    D("bann", "streit", ["kirchenbann"], 1, "Erst sollte er aus der Kirche ausgeschlossen werden, danach drohte ihm sogar die Todesstrafe.", "Er sollte eine Kirche bauen und danach Papst werden."),
+    D("studiert", "streit", ["abgewogen"], 2, "Er dachte gründlich nach, prüfte alles genau und stritt mit Gelehrten über die Bibel.", "Er entschied ganz schnell, ohne nachzudenken."),
+    D("stehe", "streit", ["stehe ich"], 1, "Er nahm seine Meinung nicht zurück, obwohl es gefährlich war, und vertraute auf Gott.", "Er gab auf und nahm alles zurück."),
+    D("fliehen", "versteck", ["fliehen"], 1, "Luther kam davon, war aber noch in Gefahr und musste sich verstecken.", "Luther war jetzt sicher und konnte wieder überall hingehen."),
+    D("joerg", "versteck", ["junker"], 1, "Er gab sich als Ritter mit einem anderen Namen aus, damit ihn niemand erkennt.", "Junker Jörg war ein Freund, der Luther überall gesucht hat."),
+    D("wartburg", "versteck", ["wartburg"], 1, "In seinem Versteck auf der Wartburg fing er eine große Arbeit an: die Bibel zu übersetzen.", "Auf der Wartburg ruhte er sich aus und arbeitete nichts."),
+    D("uebersetzt", "bibel", ["übersetzt"], 1, "Stück für Stück übertrug er die ganze Bibel ins Deutsche.", "Er schrieb die Bibel an einem Tag auf Latein ab."),
+    D("fibel", "bibel", ["fibel"], 1, "Mit seiner Bibel lernten viele Menschen Deutsch lesen. Sie hat unsere Sprache geprägt.", "Die Bibel wurde zu einem Buch nur für kleine Kinder."),
+    D("maul", "bibel", ["maul"], 1, "Er schrieb so, wie die einfachen Leute wirklich redeten, damit alle es verstehen.", "Er schaute den Leuten auf den Mund, ob sie die Wahrheit sagen."),
+  ];
+  // Stelle im Liedtext finden (oder null, wenn der Text sie nicht enthält)
+  function findQuote(m, d) {
+    for (const s of m.sections) for (let i = 0; i < s.lines.length; i++) {
+      const low = s.lines[i].toLowerCase();
+      if (!d.m.every((k) => low.includes(k))) continue;
+      const prev = i > 0 && s.lines[i - 1].length <= 20 && !/[.!?]$/.test(s.lines[i - 1]) ? i - 1 : i;
+      return s.lines.slice(prev, i + d.n);
+    }
+    return null;
+  }
+  function bedSpecs(m) { return BEDEUTUNG.filter((d) => findQuote(m, d)).map((d) => ({ kind: "bed", id: d.id, key: "b:" + d.id, g: 1, cat: "bed" })); }
+  function bedTask(m, spec, r) {
+    const d = BEDEUTUNG.find((x) => x.id === spec.id), quote = d && findQuote(m, d);
+    if (!quote) return null;
+    const wrong = [d.w].concat(L.shuffle(BEDEUTUNG.filter((x) => x.top !== d.top), r).slice(0, 2).map((x) => x.a));
+    return choice(r, { key: spec.key, area: "bedeutung", q: "Was bedeutet diese Stelle im Lied?", quote, tip: "Lies die Zeile langsam. Was will das Lied über Luther sagen?", explain: d.a }, d.a, wrong);
+  }
+
   function inhaltSpecs(opt) {
     const o = opt || {}, specs = [];
     for (const c of CHOICE) if (!(o.noZ && c.z)) specs.push({ kind: "c", id: c.id, key: "c:" + c.id, g: c.z ? 0.4 : 1, cat: "choice" });
@@ -306,7 +432,8 @@
       return w;
     };
   }
-  const LIED_W = { first: 1, next: 3, gap: 3, line: 1, where: 1, order: 1.5, recite: 0 };
+  const LIED_W = { first: 1, next: 3, gap: 3, line: 1, where: 1, order: 1.5, recite: 0, rhyme: 1.5, rgap: 1.5 };
+  const BEG_W = { bdef: 2, bterm: 1.5, bwrite: 1 };
   const INH_W = { choice: 3, tf: 1.5, write: 2, order: 1, match: 1, self: 0.6 };
   function build(specs, make, n, stats, recent, rnd, typeW) {
     specs = specs.filter((s) => !typeW || typeW[s.cat || s.kind] !== 0);
@@ -315,27 +442,36 @@
     return out;
   }
   // mode: "lied" | "inhalt" | "mix" | "probe"; song: Zeilen oder Modell (darf leer sein)
+  // mode: "lied" | "bedeutung" | "begriffe" | "inhalt" | "probe" ("mix" = alter Name für "bedeutung"); song: Zeilen oder Modell (darf leer sein)
   function round(mode, song, n, stats, recent, seed, opt) {
     const r = rng(seed), o = opt || {};
     const m = song && song.sections ? song : parseSong(song || []);
     const hasSong = m.lineCount >= 4;
-    const lied = (k, w) => build(liedSpecs(m), (s) => liedTask(m, s, r), k, stats, recent, r, w || LIED_W);
-    const inh = (k, oo, w) => build(inhaltSpecs(oo), (s) => inhaltTask(s, r), k, stats, recent, r, w || INH_W);
+    const lied = (k, w) => (k > 0 ? build(liedSpecs(m), (s) => liedTask(m, s, r), k, stats, recent, r, w || LIED_W) : []);
+    const inh = (k, oo, w) => (k > 0 ? build(inhaltSpecs(oo), (s) => inhaltTask(s, r), k, stats, recent, r, w || INH_W) : []);
+    const beg = (k, oo) => (k > 0 ? build(begriffSpecs(oo), (s) => begriffTask(s, r), k, stats, recent, r, BEG_W) : []);
+    const bed = (k) => (k > 0 ? build(bedSpecs(m), (s) => bedTask(m, s, r), k, stats, recent, r, null) : []);
+    const recite = () => { const ref = m.sections.map((s, i) => (s.kind === "refrain" ? i : -1)).filter((i) => i >= 0), si = pick(r, ref.concat(m.sections.map((_, i) => i))); return liedTask(m, { kind: "recite", si, key: `l:s:${si}` }, r); };
+    const wieder = () => inhaltTask({ kind: "s", id: "s_wieder", key: "c:s_wieder" }, r);
+    if (mode === "mix") mode = "bedeutung";
     let out;
     if (mode === "probe") {
       const noZ = { noZ: true, noSelf: true };
-      if (!hasSong) out = inh(n - 1, noZ).concat(inhaltTask({ kind: "s", id: "s_wieder", key: "c:s_wieder" }, r));
+      if (!hasSong) { const b = Math.round(n * 0.25); out = L.shuffle(beg(b, noZ).concat(inh(n - 1 - b, noZ)), r); }
       else {
-        const k = Math.round(n * 0.45);
-        out = L.shuffle(lied(k, Object.assign({}, LIED_W, { where: 0.5 })).concat(inh(n - k - 1, noZ)), r).concat(inhaltTask({ kind: "s", id: "s_wieder", key: "c:s_wieder" }, r));
+        const nb = bedSpecs(m).length, k = Math.round(n * 0.35), d = Math.min(nb, Math.round(n * 0.25)), b = Math.round(n * 0.15);
+        out = L.shuffle(lied(k, Object.assign({}, LIED_W, { where: 0.5 })).concat(bed(d), beg(b, noZ)), r);
+        out = out.concat(L.shuffle(inh(n - 1 - out.length, noZ), r));
+        out = L.shuffle(out, r);
       }
+      out.push(wieder());
     } else if (mode === "lied" && hasSong) out = lied(n);
-    else if (mode === "mix" && hasSong) {
-      const k = Math.ceil((n - 1) / 2);
-      out = L.shuffle(lied(k).concat(inh(n - 1 - k, { noSelf: true })), r);
-      if (!o.noRecite) { const secs = m.sections.map((_, i) => i), si = pick(r, m.sections.map((s, i) => (s.kind === "refrain" ? i : -1)).filter((i) => i >= 0).concat(secs)); out.push(liedTask(m, { kind: "recite", si, key: `l:s:${si}` }, r)); }
-      else out = out.concat(inh(1, { noSelf: true }));
-    } else out = inh(n);
+    else if (mode === "bedeutung" && hasSong) {
+      const d = Math.min(bedSpecs(m).length, Math.ceil((n - 1) * 0.6));
+      out = L.shuffle(bed(d).concat(inh(n - 1 - d, { noSelf: true })), r);
+      out.push(o.noRecite ? inh(1, { noSelf: true })[0] : recite());
+    } else if (mode === "begriffe") out = beg(n);
+    else out = inh(n);
     // keine Aufgabe doppelt
     const seen = new Set();
     return out.filter((t) => t && !seen.has(t.key) && seen.add(t.key));
@@ -373,7 +509,7 @@
     return "";
   }
 
-  const api = { rng, parseSong, toLines, summary, gapWords, liedSpecs, liedTask, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD };
+  const api = { rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEReli = api;
 })(typeof self !== "undefined" ? self : this);

@@ -22,7 +22,7 @@ const KEY = "deutschland-entdecker-v1";
 const OLD = { name: "Max", askedName: true, xp: 420, gift2: true, days: {}, mins: {}, badges: { start: "2026-11-01" }, kompass: { xp: 77, total: 12 }, focus: { xp: 30 }, math: { xp: 55 } };
 const PAY = '<img src=x onerror="window.__pwn=1">';
 const SONG = [
-  "Strophe 1", "Am Hafen stand ein alter Turm,", "er trotzte jedem Herbststurm,", "die Fischer sahen schon von fern", "sein Licht so hell wie einen Stern.",
+  "Strophe 1", "Am Hafen stand ein alter Turm,", "er trotzte jedem Herbststurm,", "ein Mönch sah es schon von fern", "sein Licht so hell wie einen Stern.",
   "Refrain", "Leuchtturm, Leuchtturm, zeig uns den Weg,", "über das Wasser zum sicheren Steg.", "Wenn es stürmt und die Wellen schlagen,", "wirst du uns durch die Nacht hindurch tragen.",
   "Strophe 2", "Der Wärter stieg die Treppen hoch,", "zweihundert Stufen, immer noch,", "er putzte jeden Abend Glas " + PAY, "und sang dabei ein Lied zum Spaß.",
   "Refrain", "Leuchtturm, Leuchtturm, zeig uns den Weg,", "über das Wasser zum sicheren Steg.", "Wenn es stürmt und die Wellen schlagen,", "wirst du uns durch die Nacht hindurch tragen.",
@@ -68,6 +68,7 @@ async function openParents() {
   await p.waitForSelector(".parents", { timeout: 3000 }); await p.mouse.up();
 }
 
+let t;
 await p.goto(url);
 await p.waitForSelector(".top");
 
@@ -124,7 +125,29 @@ check((await p.textContent(".rline.shown")) === "Am Hafen stand ein alter Turm,"
 const [n2, e2] = await pwned();
 check(n2 === 0 && e2 === 0, "Liedansicht: kein Code ausgeführt");
 
+// 4b) Wichtige Wörter: Liste lesen und üben
+await p.click('[data-act="home"]'); await p.waitForSelector(".rhome");
+await p.click('[data-act="r-woerter"]'); await p.waitForSelector(".rwoerter");
+txt = await p.textContent(".rwoerter");
+check(["Mönch", "Kloster", "Papst", "Kaiser", "These", "Kirchenbann", "Theologe", "Gnade"].every((w) => txt.includes(w)), "Wörterliste: Mönch, Kloster, Papst, These, Kirchenbann …");
+await p.click('[data-act="r-play"][data-v="begriffe"]'); await p.waitForSelector(".rgame");
+check((await cur()).area === "begriffe", "Wörter üben startet");
+await playAll();
+check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Wörter-Runde geschafft");
+
+// 4c) Was bedeutet das? Stelle aus dem eingefügten Text, Erklärung in eigenen Worten
+await p.click('[data-act="home"]'); await p.waitForSelector(".rhome");
+await p.click('[data-act="r-play"][data-v="bedeutung"]'); await p.waitForSelector(".rgame");
+let sawBed = false;
+for (let k = 0; k < 10 && (t = await cur()); k++) {
+  if (t.area === "bedeutung") sawBed = t.quote.join(" ").includes("Mönch") && (await p.textContent(".rquote")).includes("ein Mönch sah es schon von fern") && t.opts.length === 4;
+  await solve();
+}
+await p.waitForSelector(".kresults");
+check(sawBed, "Bedeutung: zeigt die Zeile aus dem Liedtext mit 4 Erklärungen");
+
 // 5) Lied üben
+await p.click('[data-act="home"]'); await p.waitForSelector(".rhome");
 await p.click('[data-act="r-play"][data-v="lied"]');
 await p.waitForSelector(".rgame");
 check((await cur()).area === "lied", "Lied üben startet mit Liedaufgaben");
@@ -134,7 +157,6 @@ check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Lied-Runde 
 // 6) Zweiter Versuch und Lösung: zweimal falsch -> Lösung, Aufgabe kommt später noch einmal
 await p.click('[data-act="r-again"]');
 await p.waitForSelector(".rgame");
-let t;
 for (let k = 0; k < 10; k++) { t = await cur(); if (t && t.type === "choice") break; await solve(); }
 if (t && t.type === "choice") {
   const len0 = t.len, w = [0, 1, 2, 3].filter((x) => x !== t.ans);

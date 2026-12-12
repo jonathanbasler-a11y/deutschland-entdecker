@@ -74,7 +74,21 @@ for (const sp of specs) {
   }
 }
 check(bad === 0, "jeder Bauplan ergibt eine Aufgabe");
-check(["first", "next", "gap", "line", "where", "order", "recite"].every((k) => kinds[k] > 0), "alle Arten von Liedaufgaben: " + JSON.stringify(kinds));
+check(["first", "next", "gap", "line", "where", "order", "recite", "rhyme", "rgap"].every((k) => kinds[k] > 0), "alle Arten von Liedaufgaben: " + JSON.stringify(kinds));
+
+// 2b) Reime
+{
+  const same = [["Kaiser", "leiser"], ["Tod", "droht"], ["Thesen", "lesen"], ["Bibel", "Fibel"], ["abgewogen", "Theologen"], ["verstecken", "entdecken"], ["wiederentdeckt", "steckt"], ["Turm", "Herbststurm"], ["Weg", "Steg"], ["Glas", "Spaß"]];
+  const diff = [["Mönch", "guter"], ["formuliert", "Kirche"], ["Weg", "Wellen"], ["tragen", "Turm"], ["Stern", "Steg"]];
+  check(same.every(([a, b]) => R.rhymeKey(a) === R.rhymeKey(b)), "Reime erkannt: " + same.map((x) => x.join("/")).join(", "));
+  check(diff.every(([a, b]) => R.rhymeKey(a) !== R.rhymeKey(b)), "keine falschen Reime: " + diff.map((x) => x.join("/")).join(", "));
+  const pairs = R.rhymes(m).map((x) => x.a + "/" + x.b);
+  check(["Turm/Herbststurm", "fern/Stern", "Weg/Steg", "schlagen/tragen", "hoch/noch", "Glas/Spaß", "weg/Fleck", "Abendrot/Boot"].every((x) => pairs.includes(x)), "Reimpaare im Beispiellied: " + pairs.join(", "));
+  const t = R.liedTask(m, R.liedSpecs(m).find((x) => x.kind === "rhyme"), R.rng(4));
+  check(t.opts.filter((o) => R.rhymeKey(o) === R.rhymeKey(t.q.match(/„(.+)“/)[1])).length === 1, "Reimfrage: genau eine Antwort reimt sich");
+  const g = R.liedTask(m, R.liedSpecs(m).find((x) => x.kind === "rgap"), R.rng(4));
+  check(g.quote[g.quote.length - 1].includes("＿＿＿") && R.check(g, g.accept[0]).ok && !g.quote.join(" ").endsWith(g.accept[0]), "Reimwort-Lücke: letztes Wort fehlt, Lösung richtig");
+}
 check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast jede Zeile");
 
 // 3) Tolerant schreiben: Groß/klein, Satzzeichen, kleine Tippfehler zählen nicht
@@ -116,28 +130,64 @@ check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast
   check(R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !/^c:z_/.test(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte");
 }
 
+// 4b) Wichtige Wörter: jeder Begriff mit Erklärung, alle Aufgaben eindeutig
+{
+  check(R.BEGRIFFE.length >= 20 && ["Mönch", "Kloster", "Papst", "Kaiser", "These", "Kirchenbann", "Theologe", "Junker", "Bibel", "Gnade", "Glaube"].every((w) => R.BEGRIFFE.some((b) => b.t === w)), `Grundbegriffe vorhanden (${R.BEGRIFFE.length})`);
+  check(new Set(R.BEGRIFFE.map((b) => b.t)).size === R.BEGRIFFE.length && new Set(R.BEGRIFFE.map((b) => b.d)).size === R.BEGRIFFE.length, "Begriffe und Erklärungen ohne Doppelte");
+  let ok = true;
+  for (const sp of R.begriffSpecs()) for (let sd = 1; sd <= 6; sd++) {
+    const t = R.begriffTask(sp, R.rng(sd));
+    if (t.type === "choice" && !(new Set(t.opts).size === 4 && t.opts.filter((_, i) => R.check(t, i).ok).length === 1)) ok = false;
+    if (t.type === "write" && !(R.check(t, t.accept[0]).ok && t.accept.every((a) => R.check(t, a).ok))) ok = false;
+    if (t.type === "write" && R.BEGRIFFE.some((b) => b.t !== t.accept[0] && !t.accept.includes(b.t) && R.check(t, b.t).ok)) { ok = false; console.log("  anderes Wort zählt:", t.accept[0]); }
+  }
+  check(ok, "jede Wörter-Aufgabe lösbar und eindeutig, kein anderer Begriff gilt als Tippfehler");
+  const w = R.begriffTask(R.begriffSpecs().find((x) => x.kind === "bwrite" && R.BEGRIFFE[x.i].t === "Mönch"), R.rng(1));
+  check(R.check(w, "Monch").ok && R.check(w, "mönch").ok && !R.check(w, "Papst").ok, "„Mönch“ auch ohne Umlaut und klein richtig");
+}
+
+// 4c) Bedeutung von Liedzeilen: Stelle wird im eingefügten Text gefunden, Erklärung eindeutig
+// (Testtext aus den Stichwörtern gebaut, nicht das echte Lied)
+const BEDTXT = "Strophe 9\n" + R.BEDEUTUNG.map((d, i) => `kurz ${i}\nZeile ${i} mit ${d.m.join(" und ")} darin\nnoch eine Zeile Nummer ${i}.`).join("\n");
+{
+  const bm = R.parseSong(BEDTXT), specs = R.bedSpecs(bm);
+  check(specs.length === R.BEDEUTUNG.length, `jede Stelle im Testtext gefunden (${specs.length} von ${R.BEDEUTUNG.length})`);
+  const q = R.findQuote(bm, R.BEDEUTUNG[0]);
+  check(q.length === 2 && q[0] === "kurz 0", "kurze Zeile davor (Satzanfang) wird mit gezeigt");
+  let ok = true;
+  for (const sp of specs) for (let sd = 1; sd <= 6; sd++) {
+    const t = R.bedTask(bm, sp, R.rng(sd));
+    if (!t || new Set(t.opts).size !== 4 || t.opts.filter((_, i) => R.check(t, i).ok).length !== 1 || !t.quote.length) ok = false;
+  }
+  check(ok, "jede Bedeutungsfrage hat 4 verschiedene Antworten, genau eine richtig");
+  check(R.BEDEUTUNG.every((d) => d.w !== d.a) && new Set(R.BEDEUTUNG.map((d) => d.a)).size === R.BEDEUTUNG.length, "Erklärungen verschieden, Missverständnis nie gleich der Erklärung");
+  check(R.bedSpecs(m).length === 0, "Lied ohne passende Stellen: keine Bedeutungsfragen");
+}
+
 // 5) Runden: richtige Länge, keine Wiederholung, gemischt, Probe mit Lied und Inhalt
 {
   const lines = R.toLines(SONG);
-  for (const mode of ["lied", "inhalt", "mix", "probe"]) {
+  const lines2 = R.toLines(SONG + "\n" + BEDTXT);
+  for (const mode of ["lied", "inhalt", "bedeutung", "begriffe", "probe"]) {
     const n = mode === "probe" ? 12 : 8;
     for (let sd = 1; sd <= 40; sd++) {
-      const r = R.round(mode, lines, n, {}, [], sd);
+      const r = R.round(mode, mode === "bedeutung" || mode === "probe" ? lines2 : lines, n, {}, [], sd);
       assert.equal(r.length, n, `${mode} hat ${n} Aufgaben (Zufall ${sd}): ${r.length}`);
       assert.equal(new Set(r.map((t) => t.key)).size, n, "keine doppelte Aufgabe");
       if (mode === "lied") assert.ok(r.every((t) => t.area === "lied" && t.type !== "self"));
       if (mode === "inhalt") assert.ok(r.every((t) => t.area === "inhalt"));
-      if (mode === "probe") { assert.ok(r.some((t) => t.area === "lied") && r.some((t) => t.area === "inhalt")); assert.ok(r.filter((t) => t.type === "self").length === 1 && r[n - 1].type === "self"); assert.ok(!r.some((t) => t.z)); }
-      if (mode === "mix") assert.ok(r.some((t) => t.area === "lied") && r.some((t) => t.area === "inhalt") && r[n - 1].type === "self" && r[n - 1].say);
+      if (mode === "begriffe") assert.ok(r.every((t) => t.area === "begriffe"));
+      if (mode === "probe") { assert.ok(["lied", "inhalt", "bedeutung", "begriffe"].every((a) => r.some((t) => t.area === a)), "Probe mischt alles: " + r.map((t) => t.area).join(",")); assert.ok(r.filter((t) => t.type === "self").length === 1 && r[n - 1].type === "self"); assert.ok(!r.some((t) => t.z)); }
+      if (mode === "bedeutung") assert.ok(r.filter((t) => t.area === "bedeutung").length >= 4 && r.slice(0, -1).every((t) => t.area === "bedeutung" || t.area === "inhalt") && r[n - 1].type === "self" && r[n - 1].say);
     }
   }
-  check(true, "Runden: Länge, ohne Doppelte, Lied und Inhalt gemischt (je 40 Zufallszahlen)");
+  check(true, "Runden: Länge, ohne Doppelte, richtige Bereiche, Probe mischt Lied, Bedeutung, Wörter und Inhalt (je 40 Zufallszahlen)");
   // Abwechslung: über 10 Lied-Runden viele verschiedene Aufgaben und Arten
   const keys = new Set(), types = new Set();
   for (let sd = 1; sd <= 10; sd++) for (const t of R.round("lied", lines, 8, {}, [], sd)) { keys.add(t.key); types.add(t.type); }
   check(keys.size >= 35 && types.size >= 4, `Abwechslung im Lied: ${keys.size} verschiedene Aufgaben, Arten: ${[...types].join(", ")}`);
   // ohne Liedtext: nur Inhalt, auch in der Probe
-  for (const mode of ["lied", "mix", "probe"]) { const r = R.round(mode, [], 8, {}, [], 3); check(r.length === 8 && r.every((t) => t.area === "inhalt"), `ohne Liedtext: ${mode} übt nur den Inhalt`); }
+  for (const mode of ["lied", "bedeutung", "mix", "probe"]) { const r = R.round(mode, [], 8, {}, [], 3); check(r.length === 8 && r.every((t) => t.area === "inhalt" || (mode === "probe" && t.area === "begriffe")), `ohne Liedtext: ${mode} übt nur Inhalt${mode === "probe" ? " und Wörter" : ""}`); }
   // oft falsch kommt öfter, eben gesehen seltener
   const wrongKey = "c:moench", stats = { [wrongKey]: { n: 3, ok: 0, last: 0 } };
   let withW = 0, recentW = 0;

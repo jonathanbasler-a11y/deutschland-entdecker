@@ -49,7 +49,11 @@
     { xp: 0, name: "Neugierig" }, { xp: 100, name: "Thesen-Leser" }, { xp: 300, name: "Kirchentür-Kenner" },
     { xp: 600, name: "Wartburg-Wächter" }, { xp: 1000, name: "Bibel-Übersetzer" }, { xp: 1600, name: "Luther-Profi" },
   ];
-  const STEPS = [{ mode: "lied", name: "Lied", icon: "🎵" }, { mode: "inhalt", name: "Inhalt", icon: "📖" }, { mode: "mix", name: "Gemischt", icon: "🎯" }];
+  const STEPS = [{ mode: "begriffe", name: "Wörter", icon: "📖" }, { mode: "lied", name: "Lied", icon: "🎵" }, { mode: "bedeutung", name: "Bedeutung", icon: "💡" }];
+  const MODES = { lied: "🎵 Lied üben", bedeutung: "💡 Was bedeutet das?", begriffe: "📖 Wichtige Wörter", inhalt: "⛪ Luther-Wissen" };
+  const hasBed = () => hasSong() && RL.bedSpecs(song()).length > 0;
+  // ohne Liedtext: Lied und Bedeutung gehen nicht, dann Luther-Wissen
+  const modeFor = (m) => (!MODES[m] ? "inhalt" : (m === "lied" && !hasSong()) || (m === "bedeutung" && !hasBed()) ? "inhalt" : m);
   const mstep = () => (RS().mission.day === dayKey() ? RS().mission.step : 0);
   const seed = () => (TEST.rSeed != null ? TEST.rSeed++ : Math.floor(Math.random() * 1e9));
   function record(t, ok) {
@@ -82,8 +86,10 @@
         ${noSong}</div>
         <div class="right">
           ${hasSong() ? `<button class="mode big" data-act="r-text"><span class="ico">📜</span><div><b>Liedtext ansehen</b><br><span>Lesen, vorlesen lassen, mit Anfangsbuchstaben üben</span></div></button>
-          <button class="mode big" data-act="r-play" data-v="lied"><span class="ico">🎵</span><div><b>Lied üben</b><br><span>Wie geht es weiter? Welches Wort fehlt?</span></div></button>` : ""}
-          <button class="mode big" data-act="r-play" data-v="inhalt"><span class="ico">📖</span><div><b>Inhalt üben</b><br><span>Luther, die 95 Thesen, die Wartburg, die vier „sola“</span></div></button>
+          <button class="mode big" data-act="r-play" data-v="lied"><span class="ico">🎵</span><div><b>Lied üben</b><br><span>Zeilen, Lückenwörter und Reime</span></div></button>` : ""}
+          ${hasBed() ? `<button class="mode big" data-act="r-play" data-v="bedeutung"><span class="ico">💡</span><div><b>Was bedeutet das?</b><br><span>Was will das Lied mit dieser Zeile sagen?</span></div></button>` : ""}
+          <button class="mode big" data-act="r-woerter"><span class="ico">📖</span><div><b>Wichtige Wörter</b><br><span>Was ist ein Mönch, ein Papst, eine These …?</span></div></button>
+          <button class="mode big" data-act="r-play" data-v="inhalt"><span class="ico">⛪</span><div><b>Luther-Wissen</b><br><span>Luther, die 95 Thesen, die Wartburg, die vier „sola“</span></div></button>
           <button class="mode big" data-act="r-probe"><span class="ico">📝</span><div><b>Probe-Arbeit</b><br><span>${hasSong() ? "Lied und Inhalt" : "Inhalt"} gemischt, ohne Hilfe, mit Note zur Orientierung${last ? ` · zuletzt ${last.ok} von ${last.n}` : ""}</span></div></button>
         </div>
       </div>`;
@@ -103,6 +109,15 @@
       <div class="row"><button class="btn" data-act="r-play" data-v="lied">🎵 Jetzt üben</button></div></div>`;
   }
 
+  /* ================= Wichtige Wörter ================= */
+  function renderWoerter() {
+    const list = RL.BEGRIFFE;
+    app.innerHTML = `<div class="results woerter rwoerter"><div class="gbar"><button class="icon-btn" data-act="home" aria-label="Zurück">←</button><h1 style="flex:1">Wichtige Wörter</h1></div>
+      <section class="card"><p>Diese Wörter kommen im Lied und in der Reli-Arbeit vor. Lies sie in Ruhe, dann übe sie. 🌱</p><div class="row"><button class="btn" data-act="r-play" data-v="begriffe">📖 Wörter üben</button></div></section>
+      <section class="card">${list.filter((b) => !b.z).map((b) => `<div class="wterm"><b>${esc(b.t)}</b> <button class="icon-btn rsay" data-act="r-sayw" data-v="${list.indexOf(b)}" aria-label="${esc(b.t)} vorlesen">🔊</button><p>${esc(b.d)}</p></div>`).join("")}</section>
+      <section class="card"><h2>⭐ Zusatzwissen</h2>${list.filter((b) => b.z).map((b) => `<div class="wterm"><b>${esc(b.t)}</b><p>${esc(b.d)}</p></div>`).join("")}</section></div>`;
+  }
+
   /* ================= Runden ================= */
   let RR = null;
   function newRound(mode, tasks, extra) {
@@ -111,14 +126,14 @@
   }
   const roundLen = (n) => TEST.rRoundLen || n;
   function startPlay(mode) {
-    const m = mode === "lied" && !hasSong() ? "inhalt" : mode;
-    newRound("practice", RL.round(m, song(), roundLen(8), RS().stats, RS().recent, seed()), { area: m, label: m === "lied" ? "🎵 Lied üben" : "📖 Inhalt üben" });
+    const m = modeFor(mode);
+    newRound("practice", RL.round(m, song(), roundLen(8), RS().stats, RS().recent, seed()), { area: m, label: MODES[m] });
   }
   function startMission() {
     const step = mstep();
     if (step >= STEPS.length || RS().done[dayKey()]) return go("home");
-    const st = STEPS[step], m = !hasSong() ? "inhalt" : st.mode;
-    newRound("mission", RL.round(m, song(), roundLen(6), RS().stats, RS().recent, seed()), { mstep: step, label: `Etappe ${step + 1} · ${hasSong() ? st.name : "Inhalt"}` });
+    const st = STEPS[step], m = modeFor(st.mode);
+    newRound("mission", RL.round(m, song(), roundLen(6), RS().stats, RS().recent, seed()), { mstep: step, label: `Etappe ${step + 1} · ${m === st.mode ? st.name : "Luther-Wissen"}` });
   }
   function startProbe() {
     newRound("probe", RL.round("probe", song(), roundLen(12), {}, [], seed()), { given: {}, label: "📝 Probe-Arbeit" });
@@ -363,6 +378,7 @@
     { id: "r_probe", icon: "📝", name: "Probe-Arbeit", desc: "Eine Reli-Probe-Arbeit geschafft", ok: () => RS().probes.length >= 1 },
     { id: "r_lied", icon: "🎵", name: "Liedkenner", desc: "30 Liedaufgaben richtig", ok: () => okBy("l:") >= 30 },
     { id: "r_soli", icon: "📜", name: "Vier mal sola", desc: "Die vier Grundsätze richtig zugeordnet", ok: () => okBy("c:soli") >= 1 },
+    { id: "r_woerter", icon: "📖", name: "Wörterkenner", desc: "20 wichtige Wörter richtig erklärt", ok: () => okBy("w:") >= 20 },
   ];
 
   /* ================= Eltern-Übersicht ================= */
@@ -380,7 +396,7 @@
       <section class="card"><h2>Reli: Stand</h2><p class="muted">${s.total} Aufgaben · ${s.rounds} Runden · ${s.missionsDone} Trainingstage · ${weak} Aufgaben brauchen noch Übung.</p>
         ${probeRows ? `<table class="tbl"><thead><tr><th>Probe vom</th><th>Richtig</th><th>Note (Orientierung)</th></tr></thead><tbody>${probeRows}</tbody></table>` : `<p class="muted">Noch keine Probe-Arbeit.</p>`}</section>
       <section class="card"><h2>Einstellungen Reli</h2><div class="setgrid"><label for="r-date">Datum der Reli-Arbeit</label><input type="date" id="r-date" value="${esc(s.date)}"></div>
-        <p class="muted">Die Fragen zum Inhalt sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“). Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
+        <p class="muted">Die Tagesmission hat 3 Etappen: wichtige Wörter (Mönch, Kloster, Papst, These, Kirchenbann …), das Lied (Zeilen, Lückenwörter, Reime) und die Bedeutung einzelner Liedzeilen. Die Erklärungen und Fragen zum Inhalt sind selbst formuliert (Mönch, 95 Thesen, Papst und Kaiser, Wartburg, Bibel auf Deutsch, die vier „sola“). Für „Was bedeutet das?“ sucht die App die passenden Stellen im eingefügten Liedtext. Fragen mit ⭐ sind Zusatzwissen, das nicht im Lied steht; sie kommen seltener und nie in der Probe-Arbeit.</p></section>`;
   }
   function bindParents() {
     const s = RS();
@@ -409,6 +425,8 @@
       case "r-play": startPlay(v); break;
       case "r-probe": startProbe(); break;
       case "r-text": go("r-text"); break;
+      case "r-woerter": go("r-woerter"); break;
+      case "r-sayw": { const w = RL.BEGRIFFE[+v]; if (w) core.say(w.t + ". " + w.d); break; }
       case "r-tmode": textMode = ["ganz", "abc", "zu"].includes(v) ? v : "ganz"; renderText(); break;
       case "r-reveal": { const [si, i] = String(v).split(":").map(Number), sec = song().sections[si]; if (sec && sec.lines[i] != null && b) { const p = document.createElement("p"); p.className = "rline shown"; p.textContent = sec.lines[i]; b.replaceWith(p); } break; }
       case "r-say": { const sec = song().sections[+v]; if (sec) core.say(sec.lines.join(" ")); break; }
@@ -439,7 +457,7 @@
     id: "reli", prefix: "r-", name: "Reli", icon: "⛪",
     home, act, badges, parents, bindParents,
     xp: () => (core.S.reli && core.S.reli.xp) || 0,
-    render(view) { if (view === "r-game") return drawGame(); if (view === "r-results") return renderResults(); if (view === "r-text") return renderText(); go("home"); },
+    render(view) { if (view === "r-game") return drawGame(); if (view === "r-results") return renderResults(); if (view === "r-text") return renderText(); if (view === "r-woerter") return renderWoerter(); go("home"); },
     activeOn: (k) => !!(core.S.reli && core.S.reli.days && core.S.reli.days[k]),
   };
 });
