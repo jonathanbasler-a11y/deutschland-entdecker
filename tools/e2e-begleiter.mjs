@@ -10,10 +10,33 @@ const { chromium } = require("playwright");
 const B = require("../public/begleiter.js");
 
 // 0) Reine Logik
-assert.deepEqual([0, 299, 300, 899, 900, 1999, 2000, 9999].map(B.stageOf), [0, 0, 1, 1, 2, 2, 3, 3]);
+assert.deepEqual([0, 299, 300, 899, 900, 1999, 2000, 4999, 5000, 9999, 10000, 20000, 35000, 99999].map(B.stageOf), [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 7]);
 assert.equal(B.growth(150).pct, 50);
 assert.equal(B.growth(150).need, 150);
-assert.equal(B.growth(5000).next, null);
+assert.equal(B.growth(40000).next, null);
+assert.equal(B.growth(12900, "hase").name, "Legenden-Hase");
+assert.equal(B.growth(12900, "hase").next, "Sternen-Hase");
+assert.equal(B.growth(12900).name, "Legenden-Hund");
+// neue Ausrüstung ab 5000 Punkten: Goldglanz, Sternenfunkeln, Flügel, Regenbogen
+assert.deepEqual(B.gearOf(12900).slice(4), ["aura", "stars"]);
+assert.ok(B.dog(12900, "", "", "katze").includes(" aura") && B.dog(12900, "", "", "katze").includes("✨") && !B.dog(12900, "", "", "katze").includes("🪽"), "Goldglanz und Sterne ab 5000/10000");
+assert.ok(B.dog(25000, "", "", "eule").includes("🪽") && !B.dog(4999).includes(" aura"), "Flügel ab 20000, kein Glanz darunter");
+// Belohnungen: viele, eindeutig, Bauprojekte gültig
+for (const [n, list, min] of [["Snacks", B.SNACKS, 12], ["Zubehör", B.ACC, 16], ["Zimmer", B.ROOMS, 14], ["Deko", B.DECOR, 22]]) {
+  assert.ok(list.length >= min, `${n}: mindestens ${min}`);
+  assert.equal(new Set(list.map((x) => x.id)).size, list.length, n + " ohne doppelte id");
+  assert.ok(list.every((x) => Number.isFinite(x.price) && x.price >= 0), n + " mit Preis");
+}
+assert.ok(B.ACC.every((x) => ["head", "eyes", "neck", "ear"].includes(x.slot)), "Zubehör hat einen bekannten Platz");
+assert.ok(B.PROJECTS.length >= 10 && new Set(B.PROJECTS.map((x) => x.id)).size === B.PROJECTS.length, "mindestens 10 Bauprojekte");
+for (const pr of B.PROJECTS) {
+  assert.ok(pr.rows.every((r) => r.length === pr.rows[0].length), pr.id + ": alle Zeilen gleich breit");
+  assert.ok(pr.rows.join("").split("").every((ch) => ch === "." || B.BLOCK[ch]), pr.id + ": nur bekannte Blockfarben");
+}
+// alter Stand mit allen 4 ersten Projekten und 39 Bonus-Blöcken baut am neuen Projekt weiter
+const first4 = B.PROJECTS.slice(0, 4).reduce((a, x) => a + x.size, 0);
+assert.equal(B.building(first4 + 39).cur.id, B.PROJECTS[4].id);
+assert.equal(B.building(first4 + 39).placed, 39);
 assert.deepEqual(B.gearOf(1500), ["scarf", "helm", "torch"]);
 assert.ok(B.dog(2000).includes(B.PAL.v) && !B.dog(0).includes(B.PAL.v), "Umhang erst beim Held-Hund");
 assert.ok(B.dog(300).includes(B.PAL.r) && !B.dog(0).includes(B.PAL.r), "Halstuch ab Junghund");
@@ -220,7 +243,18 @@ async function deStep(p, right = true) {
   await p.click('.snack[data-v="wiese"]');
   check((await S(p)).pet.room === "wiese" && (await S(p)).pet.spent === 67, "Zurück zur Wiese ohne Kosten");
   await p.click('.snack[data-v="decor:stern"]');
-  check((await S(p)).pet.decor.includes("stern") && (await p.$$(".decor span")).length === 1 && (await p.isDisabled('.snack[data-v="decor:stern"]')), "Deko steht im Zimmer");
+  check((await S(p)).pet.decor.includes("stern") && (await p.$$(".decor span")).length === 1 && (await p.getAttribute('[data-act="decor"][data-v="stern"]', "aria-pressed")) === "true", "Deko steht im Zimmer");
+  await p.click('[data-act="decor"][data-v="stern"]');
+  check((await p.$$(".decor span")).length === 0 && (await S(p)).pet.decorOff.includes("stern") && (await S(p)).pet.spent === 81, "Deko wegräumen kostet nichts");
+  await p.click('[data-act="decor"][data-v="stern"]');
+  check((await p.$$(".decor span")).length === 1 && !(await S(p)).pet.decorOff.includes("stern"), "Deko wieder einräumen");
+  // Zimmer fasst höchstens 8 Teile, weitere werden eingepackt
+  await ev(p, "(window.__DE.S.pet.decor = ['pflanze','ball','bett','luftballon','buch','stern','puzzle','teddy'], window.__DE.S.pet.decorOff = [], window.__DE.S.pet.spent = 0, true)");
+  await p.click('[data-act="home"]'); await p.click('[data-act="pet"]');
+  await p.click('.snack[data-v="decor:jojo"]');
+  check((await p.$$(".decor span")).length === 8 && (await S(p)).pet.decor.includes("jojo") && (await S(p)).pet.decorOff.includes("jojo"), "Volles Zimmer: neue Deko ist eingepackt");
+  await p.click('[data-act="decor"][data-v="jojo"]');
+  check((await S(p)).pet.decorOff.includes("jojo") && (await p.$$(".decor span")).length === 8, "Volles Zimmer: erst etwas wegräumen");
   await ev(p, "(window.__DE.S.pet.spent = 1000, true)");
   await p.click('[data-act="home"]'); await p.click('[data-act="pet"]');
   check(await p.isDisabled('.snack[data-v="acc:kappe"]'), "Zu wenig Münzen: Zubehör gesperrt");

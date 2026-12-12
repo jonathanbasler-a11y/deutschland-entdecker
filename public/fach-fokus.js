@@ -254,6 +254,7 @@
     const good = selfAll.filter((v) => v >= 1).length;
     app.innerHTML = `${core.header({ title: "Fokus", ranks: RANKS, xp: f.xp, chips: `<div class="chips"><div class="chip" title="Übungstage diese Woche"><small>Diese Woche</small><b>📅 ${core.weekN()}/7</b></div></div>` })}
       <div class="home fhome">
+        <section class="card fhero"><span class="fhico" aria-hidden="true">🎯</span><div><b>Heute: ${d.warm || 0} Min. bewegt · ${d.blocks || 0} ${d.blocks === 1 ? "Lernblock" : "Lernblöcke"}</b><span>Erst bewegen, dann lernen, dann Pause. So bleibt dein Kopf wach! 💪</span></div></section>
         <section class="card fcardw"><h2>🤸 Bewegen vor dem Lernen</h2>
           <p class="muted">Bewegung macht den Kopf wach. Mach einfach mit: Bild und Stimme sagen dir, was dran ist.</p>
           <div class="modes three">${[2, 5, 10].map((m) => `<button class="mode" data-act="f-warm" data-v="${m}"><span class="ico">${m === 2 ? "⚡" : m === 5 ? "🔥" : "🏆"}</span><b>${m} Minuten</b><span>${(m * 60) / MOVE_SEC} Bewegungen</span></button>`).join("")}</div>

@@ -411,7 +411,8 @@
   function renderPet() {
     const p = pet(), xp = totalXp(), g = B.growth(xp, p.kind), gear = B.gearOf(xp), bd = B.building(p.blocks || 0);
     const K = B.kindOf(p.kind), coins = B.coins(xp, p.spent), full = p.fullDay === dayKey() ? p.full || 0 : 0;
-    const GI = { scarf: "🧣", helm: "⛑️", torch: "🔥", cape: "🦸" };
+    const GI = { scarf: "🧣", helm: "⛑️", torch: "🔥", cape: "🦸", aura: "🌟", stars: "✨", wings: "🪽", rainbow: "🌈" };
+    const placed = decorPlaced(p);
     const proj = bd.cur
       ? `<h2>Bauprojekt: ${bd.cur.name}</h2><div class="build">${B.projectSvg(bd.cur, bd.placed)}${gear.includes("torch") ? B.torch() : ""}</div><p class="bstat"><b>${bd.placed} von ${bd.cur.size} Blöcken</b>${bd.done.length ? ` · Fertig: ${bd.done.map((id) => B.PROJECTS.find((x) => x.id === id).name).join(", ")}` : ""}</p>`
       : `<h2>Alle Bauprojekte fertig! 🏆</h2><div class="build">${B.PROJECTS.map((x) => B.projectSvg(x, x.size, "small")).join("")}</div><p class="bstat"><b>Du bist Baumeister!</b> ${bd.bonus} Bonus-Blöcke</p>`;
@@ -419,7 +420,7 @@
       <section class="card petstage">
         <div class="room" style="background:${B.roomOf(p.room).bg}">
         <button class="bigdog ${active(dayKey()) ? "happy" : "wait"}" id="bigdog" data-act="petpet" aria-label="${esc(p.name)} streicheln">${B.dog(xp, "", "", p.kind, p.worn)}</button>
-        <div class="decor" aria-hidden="true">${(p.decor || []).map((id) => { const d = B.DECOR.find((x) => x.id === id); return d ? `<span>${d.icon}</span>` : ""; }).join("")}</div></div>
+        <div class="decor" aria-hidden="true">${placed.map((id) => { const d = B.DECOR.find((x) => x.id === id); return d ? `<span>${d.icon}</span>` : ""; }).join("")}</div></div>
         <div class="petmeta"><h2>${esc(p.name)}</h2><div class="stage">${g.name}</div>
           <div class="pbar big"><i style="width:${g.pct}%"></i></div>
           <p class="muted">${g.next ? `Noch ${g.need} Punkte, dann wird ${esc(p.name)} zum ${g.next}. Punkte gibt es in jedem Fach.` : "Ganz groß geworden!"}</p>
@@ -435,12 +436,24 @@
         <p class="muted">Münzen: für je 10 Punkte aus allen Fächern bekommst du eine. ${esc(p.name)} wird nie traurig, Snacks sind nur zum Freuen.</p></section>
       <section class="card"><h2>Zubehör <span class="coins">🪙 ${coins}</span></h2><div class="snacks">${B.ACC.map((x) => { const own = (p.acc || []).includes(x.id), on = (p.worn || []).includes(x.id); return `<button class="snack${on ? " on" : ""}" data-act="${own ? "wear" : "buy"}" data-v="${own ? "" : "acc:"}${x.id}" ${!own && coins < x.price ? "disabled" : ""} aria-pressed="${on}"><span class="si">${x.icon}</span><b>${x.name}</b><small>${own ? (on ? "an ✓" : "anziehen") : "🪙 " + x.price}</small></button>`; }).join("")}</div></section>
       <section class="card"><h2>Zimmer und Deko <span class="coins">🪙 ${coins}</span></h2><div class="snacks">${B.ROOMS.map((x) => { const own = x.price === 0 || (p.rooms || []).includes(x.id), on = B.roomOf(p.room).id === x.id; return `<button class="snack room-b${on ? " on" : ""}" data-act="${own ? "room" : "buy"}" data-v="${own ? "" : "room:"}${x.id}" ${!own && coins < x.price ? "disabled" : ""} aria-pressed="${on}"><span class="si rsw" style="background:${x.bg}"></span><b>${x.name}</b><small>${own ? (on ? "hier ✓" : "einziehen") : "🪙 " + x.price}</small></button>`; }).join("")}</div>
-        <div class="snacks">${B.DECOR.map((x) => { const own = (p.decor || []).includes(x.id); return `<button class="snack${own ? " on" : ""}" data-act="buy" data-v="decor:${x.id}" ${own || coins < x.price ? "disabled" : ""}><span class="si">${x.icon}</span><b>${x.name}</b><small>${own ? "steht im Zimmer ✓" : "🪙 " + x.price}</small></button>`; }).join("")}</div></section>
+        <p class="muted">Deko im Zimmer: ${placed.length} von ${B.DECOR_MAX}. Tippe auf gekaufte Deko, um sie ins Zimmer zu stellen oder wegzuräumen.</p>
+        <div class="snacks">${B.DECOR.map((x) => { const own = (p.decor || []).includes(x.id), on = placed.includes(x.id); return `<button class="snack${on ? " on" : ""}" data-act="${own ? "decor" : "buy"}" data-v="${own ? "" : "decor:"}${x.id}" ${!own && coins < x.price ? "disabled" : ""} aria-pressed="${on}"><span class="si">${x.icon}</span><b>${x.name}</b><small>${own ? (on ? "im Zimmer ✓" : "einräumen") : "🪙 " + x.price}</small></button>`; }).join("")}</div></section>
       <section class="card"><h2>Ausrüstung</h2><div class="gear">${B.GEAR.map((x) => `<div class="gitem ${gear.includes(x.id) ? "got" : ""}"><span class="gi">${GI[x.id]}</span><b>${x.name}</b><small>${gear.includes(x.id) ? "freigeschaltet" : `ab ${x.xp} Punkten`}</small></div>`).join("")}</div></section>
       <section class="card">${proj}<p class="muted">Blöcke bekommst du so: Etappe geschafft +3 · Boss besiegt +2 (großer Boss +3) · Runde geschafft +1 · neuer Rekord oder Probe +2</p></section>
       <section class="card"><h2>Boss-Pokale</h2><div class="trophies">${B.BOSSES.map((b) => { const n = (p.bosses || {})[b.id] || 0; return `<div class="trophy ${n ? "got" : ""}">${B.bossSvg(b)}<b>${n ? b.name : "???"}</b><small>${n ? n + "× besiegt" : "noch nicht getroffen"}</small></div>`; }).join("")}</div></section>
     </div>`;
     $("#rnf").onsubmit = (e) => { e.preventDefault(); const v = ($("#dogname").value || "").trim(); if (v) { pet().name = v; save(); toast("🐶 Hallo " + v + "!"); renderPet(); } };
+  }
+  // Gekaufte Deko steht im Zimmer, außer sie wurde weggeräumt (p.decorOff); höchstens DECOR_MAX Teile
+  const decorPlaced = (p) => (p.decor || []).filter((id) => !(p.decorOff || []).includes(id) && B.DECOR.some((x) => x.id === id)).slice(0, B.DECOR_MAX);
+  function petDecor(id) {
+    const p = pet();
+    if (!(p.decor || []).includes(id)) return;
+    const off = Array.isArray(p.decorOff) ? p.decorOff : [];
+    if (decorPlaced(p).includes(id)) p.decorOff = off.concat(id);
+    else if (decorPlaced(p).length >= B.DECOR_MAX) { toast(`Das Zimmer ist voll. Räum erst etwas weg (höchstens ${B.DECOR_MAX}).`); return; }
+    else { p.decorOff = off.filter((x) => x !== id); p.decor = p.decor.filter((x) => x !== id).concat(id); }
+    save(); renderPet();
   }
   function petKind(id) {
     if (!B.KINDS.some((k) => k.id === id)) return;
@@ -457,6 +470,7 @@
       p.spent = (p.spent || 0) + it.price; p[key].push(id);
       if (kind === "acc") { p.worn = (p.worn || []).filter((w) => { const a = B.ACC.find((x) => x.id === w); return a && a.slot !== it.slot; }).concat(id); }
       if (kind === "room") p.room = id;
+      if (kind === "decor" && decorPlaced(p).length > B.DECOR_MAX - 1 && !decorPlaced(p).includes(id)) { p.decorOff = (Array.isArray(p.decorOff) ? p.decorOff : []).concat(id); toast("Das Zimmer ist voll. Die neue Deko ist eingepackt."); }
       toast(`${it.icon || "✨"} ${it.name}!`); tone("win");
     }
     save(); renderPet();
@@ -607,9 +621,11 @@
   }
 
   /* ---------- Kopfzeile und Fach-Reiter (für alle Fächer) ---------- */
+  // Reiter-Reihenfolge: das neueste Fach zuerst, Deutschland (das erste) ganz rechts
+  const subjOrder = () => FAECH.slice().reverse().concat([{ id: "de", icon: "🗺️", name: "Deutschland" }]);
   function subjectTabs() {
     if (!FAECH.length) return "";
-    const list = [{ id: "de", icon: "🗺️", name: "Deutschland" }].concat(FAECH);
+    const list = subjOrder();
     return `<nav class="subjects" aria-label="Fach">${list.map((f) => `<button class="subj" data-act="subject" data-v="${f.id}" aria-pressed="${S.subject === f.id}"><span class="ico">${f.icon}</span>${esc(f.name)}</button>`).join("")}</nav>`;
   }
   function header(o) {
@@ -749,7 +765,7 @@
   /* ---------- Abzeichen ---------- */
   function renderBadges() {
     const grid = (list) => `<div class="badges">${list.map((b) => `<div class="badge ${S.badges[b.id] ? "got" : ""}"><div class="medal">${b.icon}</div><div><b>${b.name}</b><small>${b.desc}</small></div></div>`).join("")}</div>`;
-    let groups = [{ id: "de", title: "🗺️ Deutschland", list: BADGES }].concat(FAECH.map((f) => ({ id: f.id, title: f.icon + " " + f.name, list: f.badges || [] })));
+    let groups = subjOrder().map((f) => (f.id === "de" ? { id: "de", title: "🗺️ Deutschland", list: BADGES } : { id: f.id, title: f.icon + " " + f.name, list: f.badges || [] }));
     groups = groups.filter((g) => g.id === S.subject).concat(groups.filter((g) => g.id !== S.subject));
     app.innerHTML = `<div class="results"><div class="gbar"><button class="icon-btn" data-act="home" aria-label="Zurück">←</button><h1 style="flex:1">Abzeichen</h1></div>
       ${FAECH.length ? groups.map((g) => `<h2 class="bgroup">${g.title}</h2>${grid(g.list)}`).join("") : grid(BADGES)}</div>`;
@@ -1584,12 +1600,18 @@
 
   /* ================= Eltern-Übersicht ================= */
   let ptab = "de";
-  const parentTabs = () => FAECH.length ? `<div class="seg ptabs" role="group" aria-label="Fach">${[{ id: "de", icon: "🗺️", name: "Deutschland" }].concat(FAECH).map((f) => `<button class="segbtn" data-act="ptab" data-v="${f.id}" aria-pressed="${ptab === f.id}">${f.icon} ${esc(f.name)}</button>`).join("")}</div>` : "";
+  const parentTabs = () => FAECH.length ? `<div class="seg ptabs" role="group" aria-label="Fach">${subjOrder().map((f) => `<button class="segbtn" data-act="ptab" data-v="${f.id}" aria-pressed="${ptab === f.id}">${f.icon} ${esc(f.name)}</button>`).join("")}</div>` : "";
+  // Sicherung: in jedem Reiter der Eltern-Übersicht gleich
+  const backupCard = () => `<section class="card backupcard"><h2>💾 Sicherung</h2>
+        <p class="muted">Letzte Sicherungsdatei: ${S.lastBackup ? new Date(S.lastBackup).toLocaleString("de-DE") : "noch keine"}. Die Sicherung enthält alle Fächer, das Tier und den Reli-Liedtext. Der Spielstand liegt auf diesem Gerät im Browser und wird zusätzlich doppelt gesichert. Speichere ab und zu eine Sicherungsdatei (landet in „Dateien“). Mit „Sicherung laden“ kommt alles zurück, auch auf einem anderen Gerät.</p>
+        <div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><label class="btn ghost" for="bkfile" role="button" tabindex="0">Sicherung laden</label><input type="file" id="bkfile" accept=".json,application/json" hidden></div></section>`;
+  const bindBackup = () => { const bk = $("#bkfile"); if (bk) bk.onchange = () => { if (bk.files && bk.files[0]) backupLoad(bk.files[0]); }; };
   function renderParents() {
     const fach = ptab !== "de" && fachOf(ptab);
     if (fach) {
-      app.innerHTML = `<div class="results parents"><div class="gbar"><button class="icon-btn" data-act="home" aria-label="Zurück">←</button><h1 style="flex:1">Eltern-Übersicht</h1></div>${parentTabs()}${fach.parents()}</div>`;
+      app.innerHTML = `<div class="results parents"><div class="gbar"><button class="icon-btn" data-act="home" aria-label="Zurück">←</button><h1 style="flex:1">Eltern-Übersicht</h1></div>${parentTabs()}${fach.parents()}${backupCard()}</div>`;
       fach.bindParents();
+      bindBackup();
       return;
     }
     const cats = ["states", "neighbors", "water", "mountains", "general"];
@@ -1636,12 +1658,9 @@
           <label for="lzk">Datum der LZK</label><input type="date" id="lzk" value="${esc(S.lzkDate || LZK_DATE)}">
         </div>
         <p class="tip">Tipp bei Konzentrationsschwierigkeiten: lieber 2 bis 3 kurze Einheiten am Tag (eine Tagesmission dauert etwa 10 Minuten) als eine lange. Die Bewegungspause zwischen den Etappen hilft beim Weitermachen.</p>
-        <h2 style="margin-top:14px">Sicherung</h2>
-        <p class="muted">Letzte Sicherungsdatei: ${S.lastBackup ? new Date(S.lastBackup).toLocaleString("de-DE") : "noch keine"}. Der Spielstand liegt auf diesem Gerät im Browser und wird zusätzlich doppelt gesichert. Speichere ab und zu eine Sicherungsdatei (landet in „Dateien“). Mit „Sicherung laden“ kommt alles zurück, auch auf einem anderen Gerät.</p>
-        <div class="row"><button class="btn" data-act="backup">Sicherung speichern</button><label class="btn ghost" for="bkfile" role="button" tabindex="0">Sicherung laden</label><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
         <button class="linkbtn" data-act="reset" id="rst">Alles zurücksetzen</button>
-      </section></div>`;
-    const bk = $("#bkfile"); if (bk) bk.onchange = () => { if (bk.files && bk.files[0]) backupLoad(bk.files[0]); };
+      </section>${backupCard()}</div>`;
+    bindBackup();
     const bind = (id, fn) => { const el = $("#" + id); if (el) el.onchange = () => { fn(el); save(); applyCalm(); }; };
     bind("rl", (el) => { S.roundLen = +el.value; });
     bind("calm", (el) => { S.calm = el.checked; });
@@ -1706,6 +1725,7 @@
       case "petkind": petKind(v); break;
       case "feed": petFeed(v); break;
       case "buy": petShop(...v.split(":")); break;
+      case "decor": petDecor(v); break;
       case "wear": petWear(v); break;
       case "room": if (B.ROOMS.some((x) => x.id === v) && (B.roomOf(v).price === 0 || (pet().rooms || []).includes(v))) { pet().room = v; save(); renderPet(); } break;
       case "backup": backupDownload(); toast("Sicherung gespeichert."); break;

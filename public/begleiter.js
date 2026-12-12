@@ -41,12 +41,20 @@
     { xp: 300, name: "Junghund" },
     { xp: 900, name: "Großer Hund" },
     { xp: 2000, name: "Held-Hund" },
+    { xp: 5000, name: "Meister-Hund" },
+    { xp: 10000, name: "Legenden-Hund" },
+    { xp: 20000, name: "Sternen-Hund" },
+    { xp: 35000, name: "Galaxie-Hund" },
   ];
   const GEAR = [
     { id: "scarf", name: "Halstuch", xp: 300 },
     { id: "helm", name: "Helm", xp: 900 },
     { id: "torch", name: "Fackel", xp: 1400 },
     { id: "cape", name: "Umhang", xp: 2000 },
+    { id: "aura", name: "Goldglanz", xp: 5000 },
+    { id: "stars", name: "Sternenfunkeln", xp: 10000 },
+    { id: "wings", name: "Flügel", xp: 20000 },
+    { id: "rainbow", name: "Regenbogen", xp: 35000 },
   ];
   // Jedes Tier hat eine eigene Pixelfigur (Blickrichtung rechts, Raster ~23×17). Farben über pal.
   // Form: body + zwei Schwanz-/Bein-Frames fürs Wedeln und Laufen (wie beim Hund).
@@ -249,6 +257,12 @@
     { id: "eis", name: "Eis", icon: "🍦", price: 10, full: 30 },
     { id: "pizza", name: "Pizza", icon: "🍕", price: 12, full: 40 },
     { id: "kuchen", name: "Kuchen", icon: "🍰", price: 15, full: 50 },
+    { id: "erdbeere", name: "Erdbeeren", icon: "🍓", price: 4, full: 15 },
+    { id: "brezel", name: "Brezel", icon: "🥨", price: 6, full: 20 },
+    { id: "melone", name: "Melone", icon: "🍉", price: 7, full: 25 },
+    { id: "donut", name: "Donut", icon: "🍩", price: 9, full: 30 },
+    { id: "schoko", name: "Schokolade", icon: "🍫", price: 11, full: 30 },
+    { id: "torte", name: "Festtorte", icon: "🎂", price: 30, full: 100 },
   ];
   // Zubehör (wird als Bild auf das Tier gelegt), Zimmer (Hintergrund) und Deko
   const ACC = [
@@ -258,6 +272,16 @@
     { id: "brille", name: "Sonnenbrille", icon: "🕶️", price: 10, slot: "eyes" },
     { id: "schleife", name: "Schleife", icon: "🎀", price: 8, slot: "neck" },
     { id: "kopfhoerer", name: "Kopfhörer", icon: "🎧", price: 15, slot: "ear" },
+    { id: "bluete", name: "Blüte", icon: "🌺", price: 30, slot: "head" },
+    { id: "pilz", name: "Glückspilz", icon: "🍄", price: 35, slot: "head" },
+    { id: "strohhut", name: "Sommerhut", icon: "👒", price: 45, slot: "head" },
+    { id: "doktorhut", name: "Doktorhut", icon: "🎓", price: 60, slot: "head" },
+    { id: "lesebrille", name: "Lesebrille", icon: "👓", price: 40, slot: "eyes" },
+    { id: "taucherbrille", name: "Taucherbrille", icon: "🥽", price: 55, slot: "eyes" },
+    { id: "glocke", name: "Glöckchen", icon: "🔔", price: 35, slot: "neck" },
+    { id: "rosette", name: "Rosette", icon: "🏵️", price: 45, slot: "neck" },
+    { id: "kette", name: "Perlenkette", icon: "📿", price: 50, slot: "neck" },
+    { id: "krawatte", name: "Krawatte", icon: "👔", price: 65, slot: "neck" },
   ];
   const ROOMS = [
     { id: "wiese", name: "Wiese", price: 0, bg: "linear-gradient(#bfe6ff 0 60%, #8fd18a 60%)" },
@@ -265,6 +289,15 @@
     { id: "schnee", name: "Schnee", price: 15, bg: "linear-gradient(#d7e8f7 0 60%, #ffffff 60%)" },
     { id: "dschungel", name: "Dschungel", price: 20, bg: "linear-gradient(#c9f0c0 0 50%, #2f8f3a 50%)" },
     { id: "weltall", name: "Weltall", price: 30, bg: "radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 70% 20%, #fff 0 1px, transparent 2px), linear-gradient(#1b1f4a, #3b2a6e)" },
+    { id: "wueste", name: "Wüste", price: 60, bg: "radial-gradient(circle at 80% 18%, #fff3b0 0 7%, transparent 8%), linear-gradient(#ffe3a3 0 55%, #e8b65c 55%)" },
+    { id: "herbst", name: "Herbstwald", price: 60, bg: "radial-gradient(circle at 15% 40%, #e0702a 0 9%, transparent 10%), radial-gradient(circle at 85% 35%, #c9502a 0 10%, transparent 11%), linear-gradient(#ffd9a0 0 58%, #a8642b 58%)" },
+    { id: "nacht", name: "Mondnacht", price: 70, bg: "radial-gradient(circle at 78% 20%, #fff8d0 0 6%, transparent 7%), radial-gradient(circle at 25% 25%, #fff 0 1px, transparent 2px), radial-gradient(circle at 50% 12%, #fff 0 1px, transparent 2px), linear-gradient(#0b1640 0 62%, #1f4a2e 62%)" },
+    { id: "burg", name: "Burghof", price: 80, bg: "linear-gradient(90deg, transparent 0 8%, #7b8087 8% 14%, transparent 14% 86%, #7b8087 86% 92%, transparent 92%), linear-gradient(#bcd6f0 0 50%, #8d9196 50% 64%, #a59b84 64%)" },
+    { id: "unterwasser", name: "Unterwasser", price: 90, bg: "radial-gradient(circle at 20% 60%, rgba(255,255,255,.7) 0 2%, transparent 3%), radial-gradient(circle at 75% 40%, rgba(255,255,255,.6) 0 2%, transparent 3%), linear-gradient(#5fc6ff 0 70%, #e9d49a 70%)" },
+    { id: "vulkan", name: "Vulkan", price: 100, bg: "linear-gradient(#ffb38a 0 45%, #5a2a1a 45% 82%, #ff5a1f 82%)" },
+    { id: "regenbogen", name: "Regenbogen", price: 120, bg: "radial-gradient(circle at 50% 100%, transparent 0 38%, #8b5cf6 38% 42%, #3b82f6 42% 46%, #22c55e 46% 50%, #facc15 50% 54%, #f97316 54% 58%, #ef4444 58% 62%, transparent 62%), linear-gradient(#bfe6ff 0 70%, #8fd18a 70%)" },
+    { id: "wolken", name: "Wolkenschloss", price: 150, bg: "radial-gradient(ellipse at 25% 75%, #fff 0 18%, transparent 19%), radial-gradient(ellipse at 70% 80%, #fff 0 20%, transparent 21%), linear-gradient(#a8dcff, #e9f6ff)" },
+    { id: "polarlicht", name: "Polarlicht", price: 200, bg: "linear-gradient(160deg, transparent 0 30%, rgba(80,255,170,.55) 38%, transparent 50%), linear-gradient(#071428 0 65%, #e8f2ff 65%)" },
   ];
   const DECOR = [
     { id: "pflanze", name: "Pflanze", icon: "🪴", price: 6 },
@@ -273,11 +306,31 @@
     { id: "luftballon", name: "Luftballons", icon: "🎈", price: 8 },
     { id: "buch", name: "Bücher", icon: "📚", price: 10 },
     { id: "stern", name: "Stern", icon: "⭐", price: 14 },
+    { id: "jojo", name: "Jo-Jo", icon: "🪀", price: 25 },
+    { id: "puzzle", name: "Puzzle", icon: "🧩", price: 30 },
+    { id: "malkasten", name: "Malkasten", icon: "🎨", price: 35 },
+    { id: "teddy", name: "Teddy", icon: "🧸", price: 40 },
+    { id: "drachen", name: "Drachen", icon: "🪁", price: 45 },
+    { id: "tanne", name: "Christbaum", icon: "🎄", price: 50 },
+    { id: "schneemann", name: "Schneemann", icon: "⛄", price: 50 },
+    { id: "trommel", name: "Trommel", icon: "🥁", price: 55 },
+    { id: "gitarre", name: "Gitarre", icon: "🎸", price: 60 },
+    { id: "aquarium", name: "Aquarium", icon: "🐠", price: 60 },
+    { id: "dino", name: "Spielzeug-Dino", icon: "🦕", price: 70 },
+    { id: "regenbogen", name: "Regenbogen", icon: "🌈", price: 80 },
+    { id: "fernrohr", name: "Fernrohr", icon: "🔭", price: 90 },
+    { id: "pokal", name: "Pokal", icon: "🏆", price: 100 },
+    { id: "rakete", name: "Rakete", icon: "🚀", price: 120 },
+    { id: "schloss", name: "Schloss", icon: "🏰", price: 150 },
+    { id: "karussell", name: "Karussell", icon: "🎠", price: 150 },
   ];
+  // Höchstens so viele Deko-Teile stehen gleichzeitig im Zimmer, der Rest ist eingepackt
+  const DECOR_MAX = 8;
   const roomOf = (id) => ROOMS.find((r) => r.id === id) || ROOMS[0];
   // Münzen: je 10 Punkte eine, abzüglich Ausgaben
   const coins = (xp, spent) => Math.max(0, Math.floor(xp / 10) - (spent || 0));
-  const stageName = (i, kind) => (kind && kind !== "hund" ? ["Baby-", "Junger ", "Großer ", "Held-"][i].replace(/-$/, "-") + kindOf(kind).word : STAGES[i].name);
+  const STAGE_PRE = ["Baby-", "Junger ", "Großer ", "Held-", "Meister-", "Legenden-", "Sternen-", "Galaxie-"];
+  const stageName = (i, kind) => (kind && kind !== "hund" ? STAGE_PRE[i] + kindOf(kind).word : STAGES[i].name);
   const stageOf = (xp) => STAGES.reduce((s, x, i) => (xp >= x.xp ? i : s), 0);
   function growth(xp, kind) {
     const i = stageOf(xp), cur = STAGES[i], nx = STAGES[i + 1];
@@ -311,6 +364,9 @@
     const on = (slot) => (worn || []).map((id) => ACC.find((x) => x.id === id)).find((x) => x && x.slot === slot);
     const ic = (t, x, y, f) => `<text x="${x}" y="${y}" font-size="${f}" text-anchor="middle">${t}</text>`;
     let s = "";
+    const Hb = HEAD[K.id] || HEAD.hund, mid = sh.w * 0.42;
+    if (gear.includes("rainbow")) s += ic("🌈", mid, sh.h * 0.35, sh.w * 0.75);
+    if (gear.includes("wings")) s += ic("🪽", mid - 1, sh.h * 0.5, sh.h * 0.62);
     if (K.id === "hund" && gear.includes("cape")) s += R(DOG.capeBack);
     s += `<g class="f1">${R(sh.tailA)}</g><g class="f2">${R(sh.tailB)}</g>`;
     s += `<g class="l1">${R(sh.legsA)}</g><g class="l2">${R(sh.legsB)}</g>`;
@@ -333,7 +389,8 @@
       const it = on(slot);
       if (it) s += at(H2, slot, it.icon);
     }
-    return `<svg class="dog k-${K.id} st${stageOf(xp)} ${cls || ""}" viewBox="0 -7 ${sh.w} ${sh.h + 7}" shape-rendering="crispEdges" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${s}</svg>`;
+    if (gear.includes("stars")) s += `<g class="twk">${ic("✨", 1.5, 1, 4)}${ic("✨", sh.w - 1, -2.4, 3.4)}${ic("✨", Hb.cx - 4, -3.2, 2.6)}</g>`;
+    return `<svg class="dog k-${K.id} st${stageOf(xp)}${gear.includes("aura") ? " aura" : ""} ${cls || ""}" viewBox="0 -7 ${sh.w} ${sh.h + 7}" shape-rendering="crispEdges" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${s}</svg>`;
   }
   const torch = () => svg(4, 9, rects([[1, 3, 2, 6, "o"], [1, 4, 2, 5, "e"], [0, 0, 4, 4, "f"], [1, 1, 2, 2, "y"], [1, 0, 1, 1, "y"]]), "torch");
 
@@ -359,13 +416,19 @@
   /* ================= Blöcke und Bauprojekte ================= */
   const BLOCK = {
     g: ["#5aa64a", "#8a5a2b"], d: ["#8a5a2b", "#6e4520"], w: ["#b07a3c", "#8a5a2b"], s: ["#8d9196", "#6b6f75"], G: ["#bfeaff", "#7cc6e8"],
-    y: ["#ffd23f", "#c99a00"], r: ["#c0392b", "#8e2a20"], l: ["#3f9b47", "#2c7233"], t: ["#7a4a1f", "#5a3515"], f: ["#ff5c8a", "#5aa64a"], u: ["#5c8cff", "#5aa64a"], a: ["#3d8fd6", "#2b6ca8"],
+    y: ["#ffd23f", "#c99a00"], r: ["#c0392b", "#8e2a20"], W: ["#f4f4f4", "#c9c9c9"], o: ["#ff8a1e", "#c96a10"], l: ["#3f9b47", "#2c7233"], t: ["#7a4a1f", "#5a3515"], f: ["#ff5c8a", "#5aa64a"], u: ["#5c8cff", "#5aa64a"], a: ["#3d8fd6", "#2b6ca8"],
   };
   const PROJECTS = [
     { id: "huette", name: "Hundehütte", rows: ["....rr....", "...rrrr...", "..rrrrrr..", ".rrrrrrrr.", "..wwyyww..", "..ww..ww..", "..ww..ww..", "gggggggggg"] },
     { id: "garten", name: "Garten", rows: ["........lll.", ".......lllll", "........t...", "f.u.f...t...", "wwwwwww.t.ww", "gggggggggggg"] },
     { id: "turm", name: "Turm", rows: ["s.ss.s", "ssssss", ".sGGs.", ".ssss.", ".sGss.", ".ssss.", ".ssGs.", ".ssss.", ".swws.", "gggggg"] },
     { id: "bruecke", name: "Brücke", rows: ["w.w.w.w.w.w.w.", "wwwwwwwwwwwwww", "ss..........ss", "ss..........ss", "ssaaaaaaaaaass", "ssaaaaaaaaaass"] },
+    { id: "leuchtturm", name: "Leuchtturm", rows: ["....y....", "...rrr...", "..yGGGy..", "...rrr...", "...WWW...", "...rrr...", "...WWW...", "..rrrrr..", "..WWWWW..", "..rrwrr..", "aagggggaa"] },
+    { id: "muehle", name: "Windmühle", rows: [".....w.....", ".....w.....", "..wwwrwww..", "....WwW....", "....WWW....", "...WWGWW...", "...WWWWW...", "..WWWwWWW..", "..WWWwWWW..", "ggggggggggg"] },
+    { id: "schiff", name: "Segelschiff", rows: ["......r.......", "......wWW.....", "......wWWW....", "......wWWWW...", "......w.......", "wwwwwwwwwwwww.", ".wwwwwwwwwww..", "aaaaaaaaaaaaaa"] },
+    { id: "kirche", name: "Kirche", rows: [".....y.....", "....yyy....", ".....y.....", "....sss....", "....sGs....", "....sss....", "..rrsssrr..", ".rrrsssrrr.", "rrrrsssrrrr", ".WWWWWWWWW.", ".WGWWwWWGW.", ".WGWWwWWGW.", "ggggggggggg"] },
+    { id: "rakete", name: "Rakete", rows: ["....r....", "...rWr...", "...WWW...", "...WGW...", "...WWW...", "...WGW...", "...WWW...", "..rWWWr..", ".rrW.Wrr.", "...o.o...", "ggggggggg"] },
+    { id: "burg", name: "Wartburg", rows: ["..r.......r..", ".sss.....sss.", ".sGs.s.s.sGs.", ".sssssssssss.", ".sssGsssGsss.", ".sssssssssss.", ".sssswwwssss.", ".sssswwwssss.", "ggggggggggggg"] },
   ];
   // Bau-Reihenfolge: von unten nach oben, links nach rechts
   const cells = (p) => { const out = []; for (let y = p.rows.length - 1; y >= 0; y--) for (let x = 0; x < p.rows[y].length; x++) if (p.rows[y][x] !== ".") out.push([x, y, p.rows[y][x]]); return out; };
@@ -408,7 +471,7 @@
       <span class="runner ghost" id="rghost">${dog(0, "run", "", kind)}</span><span class="runner me" id="rme">${dog(xp, "run", "", kind)}</span><span class="rflag">🏁</span></div>`;
   }
 
-  const api = { KINDS, kindOf, shapeOf, SHAPE, SNACKS, ACC, ROOMS, DECOR, roomOf, coins, stageName, PAL, DOG, STAGES, GEAR, BOSSES, PROJECTS, BLOCK, stageOf, growth, gearOf, dog, torch, bossSvg, bossFor, bossHp, cells, building, projectSvg, ghostTrace, ghostAt, raceGoal, pos, raceHTML };
+  const api = { DECOR_MAX, KINDS, kindOf, shapeOf, SHAPE, SNACKS, ACC, ROOMS, DECOR, roomOf, coins, stageName, PAL, DOG, STAGES, GEAR, BOSSES, PROJECTS, BLOCK, stageOf, growth, gearOf, dog, torch, bossSvg, bossFor, bossHp, cells, building, projectSvg, ghostTrace, ghostAt, raceGoal, pos, raceHTML };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEBegleiter = api;
 })(typeof self !== "undefined" ? self : this);
