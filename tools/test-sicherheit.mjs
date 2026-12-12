@@ -164,9 +164,10 @@ let evil;
   await p.evaluate(() => window.__DE.save());
   await p.goto(url); await p.waitForSelector("#app *");
   await openParents(p);
+  const xpVorher = await p.evaluate(() => window.__DE.S.xp);
   await p.setInputFiles("#bkfile", { name: "gross.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ xp: 1, pad: "x".repeat(5.5e6) })) });
   await p.waitForTimeout(800);
-  check(await p.evaluate(() => window.__DE.S.xp) === 321, "Zu große Datei: abgelehnt, Stand bleibt");
+  check(await p.evaluate(() => window.__DE.S.xp) === xpVorher && xpVorher >= 321, `Zu große Datei: abgelehnt, Stand bleibt (${xpVorher})`);
   check(p.errors.length === 0, "… ohne Absturz " + p.errors.slice(0, 3).join(" | "));
   await ctx.close();
 }
