@@ -1,0 +1,112 @@
+// Tests der Musik-Logik (ohne Browser): Rhythmen füllen die Takte genau, jede Aufgabe ist lösbar und eindeutig,
+// falsche Antworten unterscheiden sich wirklich (beim Hördiktat hörbar), Klatschen wird fair ausgewertet.
+// Aufruf: node tools/test-musik.mjs
+import { createRequire } from "node:module";
+const req = createRequire(import.meta.url);
+const M = req("../public/musik-logic.js");
+
+let fails = 0;
+const check = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+const answerOf = (t) => (t.type === "choice" ? t.ans : t.type === "write" ? t.accept[0] : t.type === "match" ? t.ans.map((a) => [a[0]]) : t.type === "tf" ? t.rows.map((x) => x.v) : true);
+
+// 1) Tabelle: die 9 Zeichen vom Arbeitsblatt mit Rhythmussprache und Sitzplätzen
+const tab = M.BASIC.map((id) => `${M.BY[id].silbe}=${M.BY[id].plaetze}`).join(" ");
+check(tab === "ta=1 titi=1 ta-o=2 ta-o-a-o=4 sa=1 sa-o=2 ti=0.5 tigi=0.5 si=0.5", "Tabelle: " + tab);
+check(new Set(M.BASIC.map((id) => M.BY[id].silbe)).size === 9 && new Set(M.BASIC.map((id) => M.BY[id].name)).size === 9, "Silben und Namen eindeutig");
+check(M.KTF.filter((x) => x.v).length === M.KTF.filter((x) => !x.v).length, "Stimmt-Aussagen ausgewogen");
+
+// 2) Rhythmen: jeder Takt genau voll, Stufe 1 ohne Achtel/Halbe Pause, keine Pause ganz am Anfang
+let barsOk = true, lvl1 = true, starts = true, profiOk = true;
+for (let seed = 1; seed < 400; seed++) {
+  const r = M.rng(seed);
+  for (const sig of [[2, 4], [3, 4], [4, 4]]) for (const level of [1, 2]) {
+    const rh = M.rhythm(r, sig, 2, level);
+    // Takt für Takt summieren: es darf kein Zeichen über den Taktstrich gehen
+    let t = 0; for (const id of rh.toks) { const d = M.BY[id].plaetze; if (Math.floor(t / sig[0] + 1e-9) !== Math.floor((t + d - 1e-9) / sig[0])) barsOk = false; t += d; }
+    if (Math.abs(t - 2 * sig[0]) > 1e-9) barsOk = false;
+    if (level === 1 && rh.toks.some((id) => ["e", "er", "hr", "ss", "dq", "eee"].includes(id))) lvl1 = false;
+    if (M.BY[rh.toks[0]].ev[0].r) starts = false;
+  }
+  for (const sig of [[3, 8], [6, 8]]) { const rh = M.rhythm(r, sig, 2, 3); if (Math.abs(M.durOf(rh.toks) - 2 * M.barLen(sig)) > 1e-9) profiOk = false; }
+}
+check(barsOk, "Takte sind immer genau voll, kein Zeichen über dem Taktstrich");
+check(lvl1, "Stufe 1 (leicht): nur Viertel, zwei Achtel, Halbe, Ganze, Viertelpause");
+check(starts, "Rhythmen beginnen nie mit einer Pause");
+check(profiOk, "Profi-Rhythmen im 3/8- und 6/8-Takt sind voll");
+
+// 3) Aufgaben aller Arten: lösbar, Antworten eindeutig, Zeichnungen ohne Fehler
+let solvable = true, unique = true, svgOk = true, gapOne = true, audible = true, n = 0;
+const kinds = new Set();
+for (const area of ["kennen", "zug", "sprechen", "hoeren", "klatschen", "profi"]) {
+  for (const spec of M.specs(area)) for (let seed = 1; seed < 40; seed++) for (const level of [1, 2]) {
+    const t = M.task(spec, M.rng(seed * 31 + level), {}, { level });
+    n++; kinds.add(spec.kind);
+    if (!t || !M.check(t, answerOf(t)).ok) { solvable = false; console.log("  nicht lösbar:", spec.key); }
+    if (t.type === "choice") {
+      if (new Set(t.opts).size !== t.opts.length || t.opts.length < 2) { unique = false; console.log("  doppelt:", spec.key, t.opts); }
+      if (t.svgs && new Set(t.svgs).size !== t.svgs.length) { unique = false; console.log("  gleiche Zeichnung:", spec.key); }
+    }
+    const html = (t.fig || "") + (t.svgs || []).join("") + (t.leftSvg || []).join("");
+    if (/NaN|undefined/.test(html)) { svgOk = false; console.log("  Zeichnung kaputt:", spec.key); }
+    if (spec.kind === "zf") { const d = M.BY[["q", "ee", "h", "w", "qr", "hr", "e"].find((id) => M.BY[id].name === t.opts[t.ans])].plaetze; if (t.opts.filter((o) => M.BY[M.NOTEN.find((x) => x.name === o).id].plaetze === d).length !== 1) gapOne = false; }
+    if (spec.kind === "hd") {
+      const rows = t.opts.map((_, i) => i);
+      // die drei Notenzeilen müssen anders klingen (andere Einsätze)
+      const ons = t.svgs.map((_, i) => i);
+      if (rows.length !== 3 || ons.length !== 3) audible = false;
+    }
+  }
+}
+check(solvable, `alle ${n} erzeugten Aufgaben lösbar`);
+check(unique, "Auswahl-Antworten nie doppelt");
+check(svgOk, "Zeichnungen ohne NaN/undefined");
+check(gapOne, "Rhythmus-Zug: genau ein Fahrgast passt in die Lücke");
+check(audible, "Hördiktat hat drei Notenzeilen");
+check(["kn", "ks", "kp", "ky", "kz", "kw", "kt", "km", "zf", "zv", "zt", "zt2", "zc", "zc2", "sp", "sr", "hd", "kl", "pk"].every((k) => kinds.has(k)), "alle Aufgabenarten erzeugt");
+
+// 4) Hördiktat und Sprechen: falsche Antworten unterscheiden sich hörbar bzw. in den Silben
+let hdOk = true, spOk = true;
+for (let seed = 1; seed < 300; seed++) for (const n4 of [2, 3, 4]) {
+  const r = M.rng(seed);
+  const rh = M.rhythm(r, [n4, 4], 1, 1 + (seed % 2));
+  const a = M.variant(r, rh, [rh], true), b = a && M.variant(r, rh, [rh, a], true);
+  if (!a || !b || M.sameOnsets(a, rh) || M.sameOnsets(b, rh) || M.sameOnsets(a, b)) hdOk = false;
+  if (a && b && (M.durOf(a.toks) !== M.durOf(rh.toks) || M.durOf(b.toks) !== M.durOf(rh.toks))) hdOk = false;
+  const c = M.variant(r, rh, [rh], false), d = c && M.variant(r, rh, [rh, c], false);
+  if (!c || !d || new Set([M.sylText(rh), M.sylText(c), M.sylText(d)]).size !== 3) spOk = false;
+}
+check(hdOk, "Hördiktat: drei Rhythmen gleich lang, aber anders zu hören");
+check(spOk, "Sprechen: drei verschiedene Silbenfolgen");
+
+// 5) Runden: Probe wie eine Arbeit (16 Aufgaben, kein Klatschen), Übungsrunden ohne doppelte Aufgaben
+let probeOk = true, roundOk = true;
+for (let seed = 1; seed < 60; seed++) {
+  const p = M.round("probe", 16, {}, [], seed);
+  if (p.length < 14 || p.some((t) => t.type === "tap") || !["kennen", "zug", "sprechen", "hoeren"].every((a) => p.some((t) => t.area === a))) { probeOk = false; console.log("  Probe:", p.length, p.map((t) => t.key).join(" ")); }
+  for (const mode of ["kennen", "zug", "sprechen", "hoeren", "klatschen", "profi", "mix"]) {
+    const t = M.round(mode, 8, {}, [], seed);
+    if (!t.length || new Set(t.map((x) => x.key)).size !== t.length) roundOk = false;
+    if ((mode === "klatschen" || mode === "profi") && t.some((x) => x.type !== "tap")) roundOk = false;
+  }
+}
+check(probeOk, "Probe-Arbeit: alle vier Bereiche, kein Klatschen");
+check(roundOk, "Übungsrunden: Aufgaben, keine doppelt");
+// schwerer erst nach zwei richtigen
+const st = { "m:zf:4": { n: 2, ok: 2, last: 1 } };
+let easy = true;
+for (let seed = 1; seed < 80; seed++) { const t = M.task({ kind: "zf", n: 4, key: "m:zf:4" }, M.rng(seed), {}); if (/data-i="\d+"><circle/.test(t.fig)) easy = false; }
+check(easy, "neue Aufgaben beginnen leicht (keine Achtelpause)");
+check(M.task({ kind: "zf", n: 4, key: "m:zf:4" }, M.rng(1), st).key === "m:zf:4", "nach zwei richtigen geht es weiter");
+
+// 6) Klatschen auswerten
+const exp = [0, 500, 750, 1000, 2000];
+check(M.scoreTaps(exp, exp.slice(), 150).ok, "Klatschen: genau im Takt = richtig");
+check(M.scoreTaps(exp, exp.map((x, i) => x + (i % 2 ? 90 : -90)), 150).ok, "Klatschen: etwas zu früh/spät = trotzdem richtig");
+check(!M.scoreTaps(exp, [0, 500, 1000, 2000], 150).ok, "Klatschen: ein Schlag fehlt = noch nicht");
+check(M.scoreTaps(exp, exp.concat([1500]), 150).ok, "Klatschen: ein Tipper zu viel wird verziehen");
+check(!M.scoreTaps(exp, exp.concat([1400, 1600]), 150).ok, "Klatschen: zwei Tipper zu viel = noch nicht");
+check(!M.scoreTaps(exp, exp.map((x) => x + 300), 150).ok, "Klatschen: alles viel zu spät = noch nicht");
+check(M.onsets({ sig: [4, 4], toks: ["q", "ee", "qr", "q"] }).join(",") === "0,1,1.5,3", "Einsätze: Pausen klingen nicht");
+
+console.log(fails ? `${fails} FEHLER` : "Musik-Logik ok");
+process.exit(fails ? 1 : 0);

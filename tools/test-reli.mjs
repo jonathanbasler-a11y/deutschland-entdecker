@@ -127,7 +127,8 @@ check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast
     if (!R.solution(t)) ok = false;
   }
   check(ok, "jede Inhaltsfrage lösbar und eindeutig (mit 8 Zufallszahlen)");
-  check(R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !/^c:z_/.test(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte");
+  { const zKeys = new Set(R.CHOICE.filter((c) => c.z).map((c) => "c:" + c.id).concat(R.WRITE.filter((w) => w.z).map((w) => "c:" + w.id)));
+    check(zKeys.size >= 2 && R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !zKeys.has(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte"); }
 }
 
 // 4a) Zwei Kirchenmänner (Wer sagt das?) und Leben damals
