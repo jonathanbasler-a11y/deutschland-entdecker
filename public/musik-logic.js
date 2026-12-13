@@ -398,7 +398,49 @@
     return { ok: miss === 0 && extra <= 1, hits, miss, extra, offs };
   }
 
-  const api = { rng, NOTEN, BY, BASIC, KTF, barLen, durOf, fillBar, rhythm, events, onsets, syllables, sylText, rhythmSvg, symbolSvg, variant, sameOnsets, specs, task, round, check, solution, scoreTaps, platzText, fmt };
+  // Klatschen nach eigenem Tempo bewerten: xs = Einsätze in Schlägen, taps = Zeiten in ms, q = ms je Schlag (Vorzähler).
+  // Versatz (Ton- oder Bildschirm-Verzögerung) und Tempo werden aus den Tipps selbst geschätzt (Ausgleichsgerade),
+  // bewertet wird nur, ob die Abstände zueinander passen. Ein zusätzlicher Tipper wird verziehen.
+  function scoreRhythm(xs, taps, q, opt) {
+    const o = Object.assign({ tMin: 0.6, tMax: 1.7, tolMax: 0.3, tolGap: 0.45, bounce: 70 }, opt || {});
+    const T = [];
+    taps.slice().sort((a, b) => a - b).forEach((t) => { if (!T.length || t - T[T.length - 1] > o.bounce) T.push(t); });
+    const n = xs.length, m = T.length;
+    let minGap = 1;
+    for (let i = 1; i < n; i++) minGap = Math.min(minGap, xs[i] - xs[i - 1]);
+    const tol = Math.min(o.tolMax, o.tolGap * minGap);
+    const none = { ok: false, hits: 0, miss: n, extra: m, offs: xs.map(() => null), tempo: 1, tol, worst: -1 };
+    if (!n || !m) return none;
+    // alle Zuordnungen mit bis zu 3 fehlenden oder zusätzlichen Schlägen (Reihenfolge bleibt)
+    const combos = (len, k) => { const out = []; const rec = (st, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = st; i < len; i++) { acc.push(i); rec(i + 1, acc); acc.pop(); } }; rec(0, []); return out; };
+    const cands = [];
+    if (m >= n && m - n <= 3) combos(m, m - n).forEach((drop) => { const keep = T.filter((_, i) => !drop.includes(i)); cands.push(xs.map((x, i) => [i, keep[i]])); });
+    else if (m < n && n - m <= 3) combos(n, n - m).forEach((skip) => { const idx = xs.map((_, i) => i).filter((i) => !skip.includes(i)); cands.push(idx.map((i, k) => [i, T[k]])); });
+    if (!cands.length) return Object.assign(none, { miss: Math.max(0, n - m), extra: Math.max(0, m - n) });
+    let best = null;
+    for (const pr of cands) {
+      let a, b;
+      if (pr.length === 1) { b = q; a = pr[0][1] - xs[pr[0][0]] * q; }
+      else {
+        const k = pr.length, mx = pr.reduce((s, p) => s + xs[p[0]], 0) / k, mt = pr.reduce((s, p) => s + p[1], 0) / k;
+        let sxx = 0, sxt = 0;
+        pr.forEach((p) => { const dx = xs[p[0]] - mx; sxx += dx * dx; sxt += dx * (p[1] - mt); });
+        b = sxx > 0 ? sxt / sxx : q; a = mt - b * mx;
+      }
+      const tempo = b / q, tempoOk = tempo >= o.tMin && tempo <= o.tMax, bb = b > 0 ? b : q;
+      const offs = xs.map(() => null);
+      pr.forEach((p) => { offs[p[0]] = (p[1] - (a + bb * xs[p[0]])) / bb; });
+      const worst = Math.max(...pr.map((p) => Math.abs(offs[p[0]])));
+      const cost = (tempoOk ? 0 : 10) + (n - pr.length) * 3 + worst;
+      if (!best || cost < best.cost) best = { cost, tempo, tempoOk, offs, pr };
+    }
+    let hits = 0, worst = -1, wv = 0;
+    best.offs.forEach((v, i) => { if (v != null && Math.abs(v) <= tol) hits++; if (v != null && Math.abs(v) > wv) { wv = Math.abs(v); worst = i; } });
+    const extra = m - best.pr.length, miss = n - hits;
+    return { ok: best.tempoOk && miss === 0 && extra <= 1, hits, miss, missing: n - best.pr.length, extra, offs: best.offs, tempo: best.tempo, tempoOk: best.tempoOk, tol, worst: wv > tol ? worst : -1 };
+  }
+
+  const api = { rng, NOTEN, BY, BASIC, KTF, barLen, durOf, fillBar, rhythm, events, onsets, syllables, sylText, rhythmSvg, symbolSvg, variant, sameOnsets, specs, task, round, check, solution, scoreTaps, scoreRhythm, platzText, fmt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEMusik = api;
 })(typeof self !== "undefined" ? self : this);

@@ -247,7 +247,7 @@
       act.innerHTML = `<button class="btn" data-act="mu-selfok" id="kgo">Hat geklappt ✅</button><button class="btn ghost" data-act="mu-listen">▶ Noch einmal anhören</button>`;
       return;
     }
-    a.innerHTML = `<div class="mtapw"><div class="mcount" id="mcount" aria-live="polite">${r.tapStage === 1 ? "" : "Erst anhören, dann du!"}</div>
+    a.innerHTML = `<div class="mtapw"><div class="mcount" id="mcount" aria-live="polite">${r.tapStage === 1 ? "" : "Erst anhören, dann tippst du auf die Trommel. Dein Tempo darf etwas anders sein."}</div>
       <button class="mpad" id="mpad" type="button" aria-label="Trommel: hier tippen" ${r.tapStage === 1 ? "" : "disabled"}>🥁</button><div class="mdots" id="mdots"></div></div>`;
     act.innerHTML = r.tapStage === 1 ? "" : `<button class="btn ghost" data-act="mu-listen">▶ Anhören</button><button class="btn" data-act="mu-tapgo" id="kgo">👏 Jetzt du!</button><button class="btn ghost" data-act="mu-hands">Mit Händen klatschen</button>`;
     const pad = $("#mpad");
@@ -267,25 +267,39 @@
     drawTap();
     const run = playRhythm(t.play, t.tempo || 66, { countIn: true, silent: true, metronome: true, hi: true });
     r.tapRun = run;
-    // ausgewertet wird einen halben Schlag nach dem letzten Schlag
-    playing.push(setTimeout(() => { if (RR === r && r.tapStage === 1) evalTaps(run.start, run.q); }, run.endMs + run.q / 2));
+    // Ausgewertet wird, wenn das Kind fertig ist: alle Schläge getippt und kurz Ruhe, sonst nach dem Ende etwas später.
+    const xs = M.onsets(t.play), n = xs.length, total = M.durOf(t.play.toks) * run.q, att = r.i + ":" + r.attempt;
+    const poll = () => {
+      if (RR !== r || r.tapStage !== 1 || r.i + ":" + r.attempt !== att) return;
+      const now = performance.now(), taps = r.taps.filter((x) => x >= run.start - 0.6 * run.q), last = taps.length ? taps[taps.length - 1] : 0;
+      const quiet = now - last;
+      if ((taps.length >= n && quiet > Math.max(700, 0.9 * run.q) && now > run.start + xs[n - 1] * run.q * 0.6) || (now > run.start + total + 1.5 * run.q && quiet > 800) || now > run.start + 2 * total + 3000) { evalTaps(run.start, run.q); return; }
+      playing.push(setTimeout(poll, 120));
+    };
+    playing.push(setTimeout(poll, run.endMs * 0.5));
   }
   function evalTaps(start, q) {
     const r = RR, t = r && r.cur;
     if (!r || r.tapStage !== 1 || r.evaluated === r.i + ":" + r.attempt) return;
     r.evaluated = r.i + ":" + r.attempt;
-    const exp = M.onsets(t.play).map((x) => start + x * q);
-    const gaps = M.onsets(t.play).slice(1).map((x, i) => (x - M.onsets(t.play)[i]) * q);
-    const tol = Math.min(190, 0.45 * Math.min(q, ...gaps));
-    const taps = r.taps.filter((x) => x >= start - q / 2 && x <= start + M.durOf(t.play.toks) * q + q / 2);
-    const res = M.scoreTaps(exp, taps, tol);
+    stopAll();
+    const xs = M.onsets(t.play);
+    // Tipps ab einem halben Schlag vor „Los!“ zählen; Tempo und Verzögerung schätzt die Bewertung selbst
+    const taps = r.taps.filter((x) => x >= start - 0.6 * q);
+    const res = M.scoreRhythm(xs, taps, q);
     MS().claps++;
     r.tapStage = 0;
-    const dots = res.offs.map((o) => `<i class="${o == null ? "miss" : Math.abs(o) < tol / 2 ? "hit" : "near"}" title="${o == null ? "verpasst" : o < 0 ? "etwas früh" : "etwas spät"}"></i>`).join("");
+    const dots = res.offs.map((o) => `<i class="${o == null || Math.abs(o) > res.tol ? "miss" : Math.abs(o) <= res.tol * 0.6 ? "hit" : "near"}" title="${o == null ? "verpasst" : Math.abs(o) <= res.tol * 0.6 ? "gut" : o < 0 ? "etwas früh" : "etwas spät"}"></i>`).join("");
     drawTap();
     const d = $("#mdots"); if (d) d.innerHTML = dots;
-    if (res.ok) submit(true, { tap: res });
-    else { r.tapMsg = res.miss ? `${res.miss} ${res.miss === 1 ? "Schlag fehlt" : "Schläge fehlen"}` + (res.extra > 1 ? `, ${res.extra} zu viel` : "") : `${res.extra} Tipper zu viel`; submit(false, { tap: res }); }
+    if (res.ok) { submit(true, { tap: res }); return; }
+    const w = res.worst >= 0 ? res.offs[res.worst] : 0;
+    r.tapMsg = res.missing ? `${res.missing} ${res.missing === 1 ? "Schlag fehlt" : "Schläge fehlen"}`
+      : res.extra > 1 ? `${res.extra} Tipper zu viel`
+      : !res.tempoOk ? (res.tempo < 1 ? "Etwas zu schnell, bleib beim Tempo vom Vorzählen" : "Etwas zu langsam, bleib beim Tempo vom Vorzählen")
+      : res.worst >= 0 ? `Die ${res.worst + 1}. Note kam ${w < 0 ? "zu früh" : "zu spät"}, achte auf die langen Noten`
+      : "Noch nicht ganz";
+    submit(false, { tap: res });
   }
   const next = () => { if (!RR) return; RR.i++; showTask(); };
   function submit(given, info) {

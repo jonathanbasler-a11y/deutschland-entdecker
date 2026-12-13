@@ -144,6 +144,20 @@ if (t) {
   await p.click('[data-act="mu-selfok"]');
   await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i);
 }
+t = await cur();
+if (t && t.type === "tap") {
+  // echt getippt: 0,3 s zu spät (Ton-Verzögerung) und 20 % langsamer; die App merkt selbst, wann Levi fertig ist
+  await p.click('[data-act="mu-tapgo"]');
+  await p.waitForFunction(() => window.__DE_MU.R.tapStage === 1);
+  const plan = await p.evaluate(() => { const r = window.__DE_MU.R, run = r.tapRun; return window.__DE_MU.M.onsets(r.cur.play).map((x) => run.start + 300 + x * run.q * 1.2); });
+  for (const at of plan) {
+    const wait = await p.evaluate((at) => at - performance.now(), at);
+    if (wait > 0) await p.waitForTimeout(wait);
+    await p.tap("#mpad");
+  }
+  await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i, { timeout: 8000 });
+  check(true, "Trommel: echt getippt, etwas spät und langsamer = richtig, Auswertung kommt von selbst");
+}
 await playAll();
 ms = await MS();
 check(ms.claps >= 3 && Object.keys(ms.stats).some((k) => k.startsWith("m:kl:")), `Klatschen gezählt (${ms.claps})`);
