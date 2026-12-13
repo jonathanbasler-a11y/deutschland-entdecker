@@ -23,6 +23,8 @@ const RELI = { xp: 640, date: "2026-12-16", song: { title: "Lied", lines: [] }, 
 const OLD = { name: "Max", askedName: true, xp: 420, gift2: true, days: {}, mins: {}, badges: { start: "2026-11-01" }, kompass: { xp: 77, total: 12 }, focus: { xp: 30 }, math: { xp: 55 }, reli: RELI, pet: { name: "Saphir", kind: "hase", blocks: 39, decor: ["stern"] } };
 
 const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: "block", acceptDownloads: true });
+// alle Ton-Objekte merken, um auf dem iPad typische Ton-Unterbrechungen nachzustellen
+await ctx.addInitScript(() => { const A = window.AudioContext; window.__acs = []; window.AudioContext = class extends A { constructor(...x) { super(...x); window.__acs.push(this); } get state() { const st = super.state; return this.__int && st === "suspended" ? "interrupted" : st; } }; });
 await ctx.addInitScript(([k, old]) => {
   window.__DE_TEST = { noPlan: true, gateMs: 150, pauseMs: 300, pauseAfterMin: 1e9, mSeed: 5, mRoundLen: 4 };
   if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, JSON.stringify(old)); }
@@ -49,6 +51,19 @@ async function tapInTime(t, miss) {
     window.__DE_MU.evalNow();
   }, !!miss);
 }
+// Lückenblatt ausfüllen: Feld antippen, Wort aus dem Wortkasten wählen (oder schreiben); right=false trägt Falsches ein
+async function fillTable(right, wrongN = 1) {
+  const t = await p.evaluate(() => { const c = window.__DE_MU.R.cur; return { blanks: c.blanks, ans: c.ans, opts: c.opts, write: c.write, accept: c.accept }; });
+  let w = right ? 0 : wrongN;
+  for (const k of t.blanks) {
+    const col = k.split(":")[1];
+    if (t.write) { await p.fill(`.mlin[data-k="${k}"]`, w-- > 0 ? "falsch" : t.accept[k][0]); continue; }
+    await p.click(`.mlc[data-v="${k}"]`);
+    const want = t.ans[k], j = w-- > 0 ? t.opts[col].findIndex((o) => o !== want) : t.opts[col].indexOf(want);
+    await p.click(`.mlo[data-v="${j}"]`);
+  }
+  await p.click("#kgo");
+}
 async function solve() {
   const t = await cur();
   if (!t) return false;
@@ -58,6 +73,7 @@ async function solve() {
   else if (t.type === "tf") { for (let i = 0; i < t.rows.length; i++) await p.click(`[data-act="mu-tf"][data-v="${i}:${t.rows[i].v ? 1 : 0}"]`); await p.click("#kgo"); }
   else if (t.type === "match") { for (let i = 0; i < t.left.length; i++) await p.click(`[data-act="mu-mat"][data-v="${i}:${t.ans[i][0]}"]`); await p.click("#kgo"); }
   else if (t.type === "tap") await tapInTime(t);
+  else if (t.type === "table") await fillTable(true);
   await p.waitForFunction((i) => { const r = window.__DE_MU.R; return !r || r.done || r.i > i; }, i0, { timeout: 6000 });
   return true;
 }
@@ -144,9 +160,45 @@ if (t) {
   await p.click('[data-act="mu-selfok"]');
   await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i);
 }
+t = await cur();
+if (t && t.type === "tap") {
+  // echt getippt: 0,3 s zu spät (Ton-Verzögerung) und 20 % langsamer; die App merkt selbst, wann Levi fertig ist
+  await p.click('[data-act="mu-tapgo"]');
+  await p.waitForFunction(() => window.__DE_MU.R.tapStage === 1);
+  const plan = await p.evaluate(() => { const r = window.__DE_MU.R, run = r.tapRun; return window.__DE_MU.M.onsets(r.cur.play).map((x) => run.start + 300 + x * run.q * 1.2); });
+  for (const at of plan) {
+    const wait = await p.evaluate((at) => at - performance.now(), at);
+    if (wait > 0) await p.waitForTimeout(wait);
+    await p.tap("#mpad");
+  }
+  await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i, { timeout: 8000 });
+  check(true, "Trommel: echt getippt, etwas spät und langsamer = richtig, Auswertung kommt von selbst");
+}
 await playAll();
 ms = await MS();
 check(ms.claps >= 3 && Object.keys(ms.stats).some((k) => k.startsWith("m:kl:")), `Klatschen gezählt (${ms.claps})`);
+
+// 5b) Lückenblatt: Felder antippen, Wortkasten, Fehler rot, dann richtig
+await p.click('[data-act="home"]');
+await p.click('[data-act="mu-play"][data-v="luecke"]');
+await p.waitForSelector(".mugame");
+t = await cur();
+check(t.type === "table" && (await p.$$(".mlt tbody tr")).length >= 4 && !!(await p.$(".mlt th")), "Lückenblatt: Tabelle mit Spalten wie auf dem Blatt");
+if (!(await p.evaluate(() => window.__DE_MU.R.cur.write))) {
+  check(await p.isDisabled("#kgo"), "Lückenblatt: Prüfen erst, wenn alles ausgefüllt ist");
+  await fillTable(false, 1);
+  await p.waitForFunction(() => window.__DE_MU.R.attempt === 1);
+  check((await p.$$(".mlc.bad")).length === 1 && (await p.textContent("#fb")).includes("Fast"), "Lückenblatt: ein falsches Feld wird rot markiert");
+  const k = await p.evaluate(() => window.__DE_MU.R.lbad[0]);
+  const j = await p.evaluate((k) => { const c = window.__DE_MU.R.cur; return c.opts[k.split(":")[1]].indexOf(c.ans[k]); }, k);
+  await p.click(`.mlo[data-v="${j}"]`);
+  await p.click("#kgo");
+  await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i);
+  check(true, "Lückenblatt: verbessert = richtig");
+}
+await playAll();
+ms = await MS();
+check(Object.keys(ms.stats).some((k) => k.startsWith("m:lt:")), "Lückenblatt: Lernstand gezählt");
 
 // 6) Profi-Klatschen
 await p.click('[data-act="home"]');
@@ -156,20 +208,33 @@ t = await cur();
 check(t.type === "tap" && t.key.startsWith("m:pk:"), "Profi-Klatschen: " + t.key);
 await playAll();
 
-// 7) Tagesmission: 4 Etappen, dann Probe-Arbeit
+// 6b) iPad: Ton unterbrochen (z. B. nach Bildschirm-Dimmen oder Abspielen ohne Tippen) – „Noch einmal hören“ muss ihn wieder anwerfen
 await toMusik();
-for (let step = 0; step < 4; step++) {
+await p.click('[data-act="mu-play"][data-v="hoeren"]');
+await p.waitForSelector('.mugame [data-act="mu-listen"]');
+await p.waitForTimeout(700);
+await p.evaluate(() => Promise.all(window.__acs.map((a) => { a.__int = true; return a.suspend(); })));
+check(await p.evaluate(() => window.__acs.length > 0 && window.__acs.every((a) => a.state === "interrupted")), "Ton künstlich unterbrochen (wie iOS: „interrupted“)");
+await p.tap('[data-act="mu-listen"]');
+await p.waitForFunction(() => window.__acs.some((a) => a.state === "running"), null, { timeout: 3000 }).catch(() => {});
+check(await p.evaluate(() => window.__acs.some((a) => a.state === "running")), "„Noch einmal hören“ wirft unterbrochenen Ton wieder an");
+await p.click('[data-act="mu-quit"]');
+
+// 7) Tagesmission: 5 Etappen, dann Probe-Arbeit
+await toMusik();
+for (let step = 0; step < 5; step++) {
   await p.click(step === 0 ? '[data-act="mu-mission"]' : '.kresults [data-act="mu-mission"]');
   await p.waitForSelector(".mugame");
   await playAll();
 }
 ms = await MS();
-check(ms.missionsDone === 1 && ms.mission.step === 4, "Tagesmission mit 4 Etappen geschafft");
+check(ms.missionsDone === 1 && ms.mission.step === 5, "Tagesmission mit 5 Etappen (mit Lückenblatt) geschafft");
 check(!!(await p.$('.kresults [data-act="mu-probe"]')), "danach: Probe-Arbeit angeboten");
 await p.click('.kresults [data-act="mu-probe"]');
 await p.waitForSelector(".mugame");
 t = await cur();
 check(t.mode === "probe", "Probe-Arbeit läuft");
+
 await playAll();
 txt = await p.textContent(".kresults");
 check(txt.includes("Probe-Arbeit geschafft") && /Note|ungefähr eine/.test(txt), "Probe-Arbeit: Ergebnis mit Note zur Orientierung");

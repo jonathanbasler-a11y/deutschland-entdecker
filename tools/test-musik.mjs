@@ -106,6 +106,57 @@ check(!M.scoreTaps(exp, [0, 500, 1000, 2000], 150).ok, "Klatschen: ein Schlag fe
 check(M.scoreTaps(exp, exp.concat([1500]), 150).ok, "Klatschen: ein Tipper zu viel wird verziehen");
 check(!M.scoreTaps(exp, exp.concat([1400, 1600]), 150).ok, "Klatschen: zwei Tipper zu viel = noch nicht");
 check(!M.scoreTaps(exp, exp.map((x) => x + 300), 150).ok, "Klatschen: alles viel zu spät = noch nicht");
+// 6c) Lückenblatt: viele Versionen, jede lösbar und eindeutig
+{
+  const sigs = new Set();
+  let bad = 0, big = 0, amb = 0;
+  for (let s = 1; s <= 200; s++) {
+    for (const sp of M.specs("luecke")) {
+      const t = M.task(sp, M.rng(s), {}, { level: 1 + (s % 2) });
+      sigs.add(t.rows.join(",") + "|" + t.blanks.join(","));
+      if (t.blanks.length > 12) big++;
+      const g = {}; t.blanks.forEach((k) => (g[k] = t.write ? t.accept[k][0] : t.ans[k]));
+      if (!M.check(t, g).ok || M.check(t, {}).ok) bad++;
+      if (!t.write) for (const k of t.blanks) { const c = k.split(":")[1]; if (!t.opts[c] || !t.opts[c].includes(t.ans[k])) bad++; }
+      // jede Zeile muss eindeutig sein: nicht nur die Sitzplätze stehen lassen
+      t.rows.forEach((_, i) => { const given = M.LT_COLS.filter((c) => !t.blanks.includes(i + ":" + c)); if (given.length && given.every((c) => c === "platz")) amb++; if (!given.length) amb++; });
+    }
+  }
+  check(bad === 0, `Lückenblatt: jede Version lösbar, Lösung steht im Wortkasten (${bad} Fehler)`);
+  check(big === 0, "Lückenblatt: höchstens 12 Lücken je Blatt");
+  check(amb === 0, `Lückenblatt: jede Zeile eindeutig (${amb})`);
+  check(sigs.size > 500, `Lückenblatt: viele verschiedene Versionen (${sigs.size})`);
+  const w = M.task({ kind: "lt", v: "schreib", key: "m:lt:schreib", cat: "luecke" }, M.rng(4), {}, { level: 1 });
+  const g = {}; w.blanks.forEach((k) => { const c = k.split(":")[1], X = M.BY[w.rows[+k.split(":")[0]]]; g[k] = c === "silbe" ? X.silbe.replace(/-/g, "") : X.name.toLowerCase(); });
+  check(M.check(w, g).ok, "Lückenblatt schreiben: tao statt ta-o und Kleinschreibung gelten");
+  const p = M.round("probe", 16, {}, [], 9);
+  check(p.length === 16 && p.filter((t) => t.type === "table").length === 1 && !p.some((t) => t.type === "table" && t.write), "Probe-Arbeit enthält ein Lückenblatt (zum Antippen)");
+}
+// 6b) Klatschen nach eigenem Tempo (so bewertet die Trommel)
+{
+  const xs = [0, 1, 1.5, 2, 4], q = 909, at = (off, sc, j = []) => xs.map((x, i) => off + x * q * sc + (j[i] || 0));
+  check(M.scoreRhythm(xs, at(0, 1), q).ok, "Trommel: genau im Takt = richtig");
+  check(M.scoreRhythm(xs, at(350, 1), q).ok, "Trommel: alles 0,35 s später (Ton-Verzögerung am iPad) = trotzdem richtig");
+  check(M.scoreRhythm(xs, at(0, 1.35), q).ok && M.scoreRhythm(xs, at(0, 0.75), q).ok, "Trommel: etwas langsamer oder schneller = trotzdem richtig");
+  check(M.scoreRhythm(xs, at(200, 1.1, [80, -90, 60, -70, 100]), q).ok, "Trommel: ungleichmäßig, aber erkennbar = richtig");
+  check(M.scoreRhythm(xs, at(0, 1).concat([30]), q).ok, "Trommel: Doppeltipper wird zusammengefasst");
+  check(M.scoreRhythm(xs, at(0, 1).concat([3 * q]), q).ok, "Trommel: ein Tipper zu viel wird verziehen");
+  const miss = M.scoreRhythm(xs, at(0, 1).filter((_, i) => i !== 2), q);
+  check(!miss.ok && miss.missing === 1 && miss.offs[2] === null, "Trommel: ein Schlag fehlt = noch nicht, an der richtigen Stelle");
+  check(!M.scoreRhythm(xs, at(0, 1).concat([2.7 * q, 3.3 * q]), q).ok, "Trommel: zwei Tipper zu viel = noch nicht");
+  check(!M.scoreRhythm(xs, [0, 1, 2, 3, 4].map((x) => x * q), q).ok, "Trommel: gleichmäßig getippt statt Rhythmus = noch nicht");
+  check(!M.scoreRhythm([0, 2, 3], [0, 1, 2].map((x) => x * q), q).ok, "Trommel: ta-o zu kurz = noch nicht");
+  const fast = M.scoreRhythm(xs, at(0, 0.4), q);
+  check(!fast.ok && !fast.tempoOk, "Trommel: viel zu schnell = Hinweis aufs Tempo");
+  // alle Klatsch-Aufgaben: genau getippt ist richtig, Rhythmus ohne Mittelschlag nicht
+  let bad = 0;
+  for (let s = 1; s <= 60; s++) {
+    const t = M.task({ kind: "kl", n: 2 + (s % 3), key: "m:kl:x", cat: "klatschen" }, M.rng(s), {}, { level: 1 + (s % 2) });
+    const on = M.onsets(t.play);
+    if (!M.scoreRhythm(on, on.map((x) => 500 + x * 909 + (s % 2 ? 60 : -60)), 909).ok) bad++;
+  }
+  check(bad === 0, `Trommel: alle Klatsch-Aufgaben lösbar (${bad} nicht)`);
+}
 check(M.onsets({ sig: [4, 4], toks: ["q", "ee", "qr", "q"] }).join(",") === "0,1,1.5,3", "Einsätze: Pausen klingen nicht");
 
 console.log(fails ? `${fails} FEHLER` : "Musik-Logik ok");

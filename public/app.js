@@ -411,7 +411,7 @@
   function renderPet() {
     const p = pet(), xp = totalXp(), g = B.growth(xp, p.kind), gear = B.gearOf(xp), bd = B.building(p.blocks || 0);
     const K = B.kindOf(p.kind), coins = B.coins(xp, p.spent), full = p.fullDay === dayKey() ? p.full || 0 : 0;
-    const GI = { scarf: "🧣", helm: "⛑️", torch: "🔥", cape: "🦸", aura: "🌟", stars: "✨", wings: "🪽", rainbow: "🌈" };
+    const GI = { scarf: "🧣", helm: "⛑️", torch: "🔥", cape: "🦸", aura: "🌟", stars: "✨", wings: "🪽", rainbow: "🌈", shield: "🛡️", wand: "🪄", comet: "☄️", planet: "🪐", diamond: "💎", dragon: "🐉" };
     const placed = decorPlaced(p);
     const proj = bd.cur
       ? `<h2>Bauprojekt: ${bd.cur.name}</h2><div class="build">${B.projectSvg(bd.cur, bd.placed)}${gear.includes("torch") ? B.torch() : ""}</div><p class="bstat"><b>${bd.placed} von ${bd.cur.size} Blöcken</b>${bd.done.length ? ` · Fertig: ${bd.done.map((id) => B.PROJECTS.find((x) => x.id === id).name).join(", ")}` : ""}</p>`
@@ -438,7 +438,7 @@
       <section class="card"><h2>Zimmer und Deko <span class="coins">🪙 ${coins}</span></h2><div class="snacks">${B.ROOMS.map((x) => { const own = x.price === 0 || (p.rooms || []).includes(x.id), on = B.roomOf(p.room).id === x.id; return `<button class="snack room-b${on ? " on" : ""}" data-act="${own ? "room" : "buy"}" data-v="${own ? "" : "room:"}${x.id}" ${!own && coins < x.price ? "disabled" : ""} aria-pressed="${on}"><span class="si rsw" style="background:${x.bg}"></span><b>${x.name}</b><small>${own ? (on ? "hier ✓" : "einziehen") : "🪙 " + x.price}</small></button>`; }).join("")}</div>
         <p class="muted">Deko im Zimmer: ${placed.length} von ${B.DECOR_MAX}. Tippe auf gekaufte Deko, um sie ins Zimmer zu stellen oder wegzuräumen.</p>
         <div class="snacks">${B.DECOR.map((x) => { const own = (p.decor || []).includes(x.id), on = placed.includes(x.id); return `<button class="snack${on ? " on" : ""}" data-act="${own ? "decor" : "buy"}" data-v="${own ? "" : "decor:"}${x.id}" ${!own && coins < x.price ? "disabled" : ""} aria-pressed="${on}"><span class="si">${x.icon}</span><b>${x.name}</b><small>${own ? (on ? "im Zimmer ✓" : "einräumen") : "🪙 " + x.price}</small></button>`; }).join("")}</div></section>
-      <section class="card"><h2>Ausrüstung</h2><div class="gear">${B.GEAR.map((x) => `<div class="gitem ${gear.includes(x.id) ? "got" : ""}"><span class="gi">${GI[x.id]}</span><b>${x.name}</b><small>${gear.includes(x.id) ? "freigeschaltet" : `ab ${x.xp} Punkten`}</small></div>`).join("")}</div></section>
+      <section class="card"><h2>Ausrüstung</h2><div class="gear">${B.GEAR.map((x) => `<div class="gitem ${gear.includes(x.id) ? "got" : ""}"><span class="gi">${GI[x.id]}</span><b>${x.name}</b><small>${gear.includes(x.id) ? "freigeschaltet" : `ab ${x.xp.toLocaleString("de-DE")} Punkten`}</small></div>`).join("")}</div></section>
       <section class="card">${proj}<p class="muted">Blöcke bekommst du so: Etappe geschafft +3 · Boss besiegt +2 (großer Boss +3) · Runde geschafft +1 · neuer Rekord oder Probe +2</p></section>
       <section class="card"><h2>Boss-Pokale</h2><div class="trophies">${B.BOSSES.map((b) => { const n = (p.bosses || {})[b.id] || 0; return `<div class="trophy ${n ? "got" : ""}">${B.bossSvg(b)}<b>${n ? b.name : "???"}</b><small>${n ? n + "× besiegt" : "noch nicht getroffen"}</small></div>`; }).join("")}</div></section>
     </div>`;

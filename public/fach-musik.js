@@ -36,8 +36,8 @@
     { xp: 0, name: "Zuhörer" }, { xp: 100, name: "Taktklopfer" }, { xp: 300, name: "Rhythmus-Schaffner" },
     { xp: 600, name: "Zugführer" }, { xp: 1000, name: "Trommel-Held" }, { xp: 1600, name: "Rhythmus-Profi" },
   ];
-  const STEPS = [{ mode: "kennen", name: "Noten", icon: "🎵", n: 5 }, { mode: "zug", name: "Zug", icon: "🚂", n: 5 }, { mode: "sprechen", name: "Sprechen", icon: "👂", n: 5 }, { mode: "klatschen", name: "Klatschen", icon: "👏", n: 3 }];
-  const MODES = { kennen: "🎵 Noten kennen", zug: "🚂 Rhythmus-Zug", sprechen: "🗣️ Sprechen und Hören", hoeren: "👂 Hördiktat", klatschen: "👏 Klatschen", profi: "⭐ Profi-Klatschen", mix: "🎶 Gemischt" };
+  const STEPS = [{ mode: "kennen", name: "Noten", icon: "🎵", n: 4 }, { mode: "luecke", name: "Lückenblatt", icon: "📋", n: 2 }, { mode: "zug", name: "Zug", icon: "🚂", n: 4 }, { mode: "sprechen", name: "Sprechen", icon: "👂", n: 4 }, { mode: "klatschen", name: "Klatschen", icon: "👏", n: 3 }];
+  const MODES = { kennen: "🎵 Noten kennen", luecke: "📋 Lückenblatt", zug: "🚂 Rhythmus-Zug", sprechen: "🗣️ Sprechen und Hören", hoeren: "👂 Hördiktat", klatschen: "👏 Klatschen", profi: "⭐ Profi-Klatschen", mix: "🎶 Gemischt" };
   const mstep = () => (MS().mission.day === dayKey() ? MS().mission.step : 0);
   const seed = () => (TEST.mSeed != null ? TEST.mSeed++ : Math.floor(Math.random() * 1e9));
   function record(t, ok) {
@@ -54,11 +54,23 @@
     try {
       // iPhone/iPad: auch bei Stummschalter hörbar (Safari 17+)
       if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
+      if (ac && ac.state === "closed") ac = null;
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === "suspended") ac.resume();
+      // iPad: nach Bildschirm-Dimmen, Mitteilungen oder automatischem Abspielen ohne Tippen steht der Ton oft auf
+      // "suspended" oder "interrupted". Dann bei jedem Tippen wieder anwerfen.
+      if (ac.state !== "running" && ac.resume) ac.resume().catch(() => {});
     } catch (e) { ac = null; }
     return ac;
   }
+  // Im Tippen selbst einen stillen Ton abspielen: so gibt iOS den Ton sicher frei
+  function unlockAudio() {
+    const a = audio();
+    if (!a || a.state === "running" && unlocked) return;
+    try { const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); unlocked = a.state === "running"; } catch (e) { /* */ }
+  }
+  let unlocked = false;
+  document.addEventListener("pointerdown", () => { if (ac || (RR && !RR.done)) unlockAudio(); }, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ac && ac.state !== "running") { unlocked = false; ac.resume().catch(() => {}); } });
   function blip(at, dur, kind) {
     const a = ac;
     if (!a) return;
@@ -123,6 +135,7 @@
         </div>
         <div class="right">
           <button class="mode big rc1" data-act="mu-tabelle"><span class="ico">📋</span><div><b>Übersicht der Noten</b><br><span>Zeichen, Rhythmussprache, Name, Sitzplätze. Mit Anhören.</span></div></button>
+          <button class="mode big rc8" data-act="mu-play" data-v="luecke"><span class="ico">✏️</span><div><b>Lückenblatt</b><br><span>Die Übersicht mit Lücken, wie in der Arbeit. Jedes Mal eine andere Version.</span></div></button>
           <button class="mode big rc2" data-act="mu-play" data-v="kennen"><span class="ico">🎵</span><div><b>Noten kennen</b><br><span>Wie heißt das Zeichen? Wie spricht man es? Wie viele Plätze?</span></div></button>
           <button class="mode big rc3" data-act="mu-play" data-v="zug"><span class="ico">🚂</span><div><b>Rhythmus-Zug</b><br><span>Fehlender Fahrgast, ist der Zug voll?, welche Taktart?</span></div></button>
           <button class="mode big rc4" data-act="mu-play" data-v="sprechen"><span class="ico">🗣️</span><div><b>Sprechen und Hören</b><br><span>Rhythmen in ta-titi-Sprache lesen und anhören</span></div></button>
@@ -144,20 +157,21 @@
       </tbody></table></div></section>
       <section class="card"><h2>Merke: Im Zug müssen immer alle Plätze belegt sein!</h2><p class="muted">Im 4/4-Takt hat jeder Wagen 4 Plätze, im 3/4-Takt 3 Plätze. Auch Pausen sitzen im Zug.</p>
         <div class="mfigw">${M.rhythmSvg(merke, { count: true, seats: true, syl: true })}</div><div class="mfigw">${M.rhythmSvg(merke3, { count: true, seats: true, syl: true })}</div>
-        <div class="row"><button class="btn" data-act="mu-play" data-v="kennen">🎵 Jetzt üben</button></div></section></div>`;
+        <div class="row"><button class="btn" data-act="mu-play" data-v="kennen">🎵 Jetzt üben</button><button class="btn" data-act="mu-play" data-v="luecke">✏️ Als Lückenblatt üben</button></div></section></div>`;
   }
 
   /* ================= Runden ================= */
   let RR = null;
   function newRound(mode, tasks, extra) {
     stopAll();
+    unlockAudio();
     RR = Object.assign({ tok: Math.random(), mode, q: tasks.map((t) => ({ t })), i: 0, results: [], xp: 0, combo: 0, t0: Date.now() }, extra || {});
     go("mu-game");
   }
   const roundLen = (n) => TEST.mRoundLen || n;
   function startPlay(mode) {
     const m = MODES[mode] ? mode : "kennen";
-    newRound("practice", M.round(m, roundLen(m === "klatschen" || m === "profi" ? 5 : 8), MS().stats, MS().recent, seed()), { area: m, label: MODES[m] });
+    newRound("practice", M.round(m, roundLen(m === "klatschen" || m === "profi" ? 5 : m === "luecke" ? 3 : 8), MS().stats, MS().recent, seed()), { area: m, label: MODES[m] });
   }
   function startMission() {
     const step = mstep();
@@ -203,6 +217,7 @@
     if (r.i >= r.q.length) return r.mode === "probe" ? finishProbe() : finish();
     const it = r.q[r.i], t = it.t;
     r.cur = t; r.attempt = 0; r.lock = false; r.wait = false; r.sel = t.type === "match" ? t.left.map(() => []) : []; r.tapStage = 0; r.taps = null;
+    r.lfill = {}; r.lbad = []; r.lshow = false; r.lsel = t.type === "table" && !t.write ? t.blanks[0] : null;
     $("#kcard").classList.remove("good", "badc");
     const playBtn = t.play && t.type !== "tap" ? `<div class="row mplayrow"><button class="btn mplay" data-act="mu-listen">▶ ${t.autoPlay ? "Noch einmal hören" : "Anhören"}</button></div>` : "";
     $("#kq").innerHTML = `<p class="kqt">${esc(t.q)}</p>${t.fig ? `<div class="mfigw" id="mfig">${t.fig}</div>` : ""}${playBtn}`;
@@ -238,6 +253,41 @@
       return;
     }
     if (t.type === "tap") drawTap();
+    if (t.type === "table") drawTable();
+  }
+  /* ---------- Lückenblatt ---------- */
+  const ltShow = (c, v) => (c === "sym" ? M.symbolSvg(v, { label: M.BY[v].name }) : esc(v));
+  function drawTable() {
+    const r = RR, t = r.cur, a = $("#kans"), act = $("#kact");
+    const cell = (i, c) => {
+      const k = i + ":" + c, id = t.rows[i];
+      if (!t.blanks.includes(k)) return `<td class="${c === "silbe" ? "msil" : c === "platz" ? "mpl" : ""}">${ltShow(c, M.ltVal(id, c))}</td>`;
+      const v = r.lfill[k], bad = r.lbad.includes(k), ok = r.lshow && !bad;
+      const cls = `${bad ? " bad" : ""}${ok ? " ok" : ""}`;
+      if (r.lshow && bad) return `<td class="mlc bad"><s>${v != null && v !== "" ? (t.write ? esc(v) : ltShow(c, v)) : "–"}</s> ${ltShow(c, t.ans[k])}</td>`;
+      if (t.write) return `<td><input class="mlin${cls}" data-k="${k}" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="${esc(t.head[c])} für Zeile ${i + 1}" value="${esc(v || "")}" ${r.lock ? "readonly" : ""}></td>`;
+      return `<td><button class="mlc${cls}${r.lsel === k ? " sel" : ""}${v == null ? " empty" : ""}" data-act="mu-lc" data-v="${k}" aria-label="Lücke: ${esc(t.head[c])}" ${r.lock ? "disabled" : ""}>${v == null ? "?" : ltShow(c, v)}</button></td>`;
+    };
+    const col = r.lsel ? r.lsel.split(":")[1] : null;
+    const bank = !t.write && !r.lock && col && t.opts[col] ? `<div class="mlbank"><p class="muted">Wähle für das markierte Feld (${esc(t.head[col])}):</p><div class="mlopts">${t.opts[col].map((o, j) => `<button class="mlo${col === "sym" ? " sym" : ""}" data-act="mu-lo" data-v="${j}">${ltShow(col, o)}</button>`).join("")}</div></div>` : "";
+    a.innerHTML = `<div class="mtablew"><table class="tbl mtable mlt"><thead><tr>${t.cols.map((c) => `<th>${c === "platz" ? `Sitz­plätze<span class="mlong"> im Wagon</span>` : c === "silbe" ? "Rhythmus­sprache" : c === "name" ? "Noten­sprache" : esc(t.head[c])}</th>`).join("")}</tr></thead><tbody>${t.rows.map((_, i) => `<tr>${t.cols.map((c) => cell(i, c)).join("")}</tr>`).join("")}</tbody></table></div>${bank}`;
+    const full = t.blanks.every((k) => r.lfill[k] != null && String(r.lfill[k]).trim() !== "");
+    act.innerHTML = r.lock ? act.innerHTML : `<button class="btn" data-act="mu-check" id="kgo" ${full ? "" : "disabled"}>${r.mode === "probe" ? "Speichern" : "Prüfen"}</button>`;
+    a.querySelectorAll(".mlin").forEach((inp) => inp.addEventListener("input", () => {
+      r.lfill[inp.dataset.k] = inp.value; inp.classList.remove("bad");
+      const g = $("#kgo"); if (g) g.disabled = !t.blanks.every((k) => r.lfill[k] != null && String(r.lfill[k]).trim() !== "");
+    }));
+  }
+  function ltPick(j) {
+    const r = RR, t = r && r.cur;
+    if (!t || t.type !== "table" || r.lock || !r.lsel) return;
+    const col = r.lsel.split(":")[1];
+    r.lfill[r.lsel] = t.opts[col][j];
+    r.lbad = r.lbad.filter((k) => k !== r.lsel);
+    // weiter zur nächsten leeren Lücke
+    const i0 = t.blanks.indexOf(r.lsel), order = t.blanks.slice(i0 + 1).concat(t.blanks.slice(0, i0 + 1));
+    r.lsel = order.find((k) => r.lfill[k] == null || r.lbad.includes(k)) || r.lsel;
+    drawTable();
   }
   /* ---------- Klatschen: anhören, dann auf die Trommel tippen ---------- */
   function drawTap() {
@@ -247,7 +297,7 @@
       act.innerHTML = `<button class="btn" data-act="mu-selfok" id="kgo">Hat geklappt ✅</button><button class="btn ghost" data-act="mu-listen">▶ Noch einmal anhören</button>`;
       return;
     }
-    a.innerHTML = `<div class="mtapw"><div class="mcount" id="mcount" aria-live="polite">${r.tapStage === 1 ? "" : "Erst anhören, dann du!"}</div>
+    a.innerHTML = `<div class="mtapw"><div class="mcount" id="mcount" aria-live="polite">${r.tapStage === 1 ? "" : "Erst anhören, dann tippst du auf die Trommel. Dein Tempo darf etwas anders sein."}</div>
       <button class="mpad" id="mpad" type="button" aria-label="Trommel: hier tippen" ${r.tapStage === 1 ? "" : "disabled"}>🥁</button><div class="mdots" id="mdots"></div></div>`;
     act.innerHTML = r.tapStage === 1 ? "" : `<button class="btn ghost" data-act="mu-listen">▶ Anhören</button><button class="btn" data-act="mu-tapgo" id="kgo">👏 Jetzt du!</button><button class="btn ghost" data-act="mu-hands">Mit Händen klatschen</button>`;
     const pad = $("#mpad");
@@ -267,25 +317,39 @@
     drawTap();
     const run = playRhythm(t.play, t.tempo || 66, { countIn: true, silent: true, metronome: true, hi: true });
     r.tapRun = run;
-    // ausgewertet wird einen halben Schlag nach dem letzten Schlag
-    playing.push(setTimeout(() => { if (RR === r && r.tapStage === 1) evalTaps(run.start, run.q); }, run.endMs + run.q / 2));
+    // Ausgewertet wird, wenn das Kind fertig ist: alle Schläge getippt und kurz Ruhe, sonst nach dem Ende etwas später.
+    const xs = M.onsets(t.play), n = xs.length, total = M.durOf(t.play.toks) * run.q, att = r.i + ":" + r.attempt;
+    const poll = () => {
+      if (RR !== r || r.tapStage !== 1 || r.i + ":" + r.attempt !== att) return;
+      const now = performance.now(), taps = r.taps.filter((x) => x >= run.start - 0.6 * run.q), last = taps.length ? taps[taps.length - 1] : 0;
+      const quiet = now - last;
+      if ((taps.length >= n && quiet > Math.max(700, 0.9 * run.q) && now > run.start + xs[n - 1] * run.q * 0.6) || (now > run.start + total + 1.5 * run.q && quiet > 800) || now > run.start + 2 * total + 3000) { evalTaps(run.start, run.q); return; }
+      playing.push(setTimeout(poll, 120));
+    };
+    playing.push(setTimeout(poll, run.endMs * 0.5));
   }
   function evalTaps(start, q) {
     const r = RR, t = r && r.cur;
     if (!r || r.tapStage !== 1 || r.evaluated === r.i + ":" + r.attempt) return;
     r.evaluated = r.i + ":" + r.attempt;
-    const exp = M.onsets(t.play).map((x) => start + x * q);
-    const gaps = M.onsets(t.play).slice(1).map((x, i) => (x - M.onsets(t.play)[i]) * q);
-    const tol = Math.min(190, 0.45 * Math.min(q, ...gaps));
-    const taps = r.taps.filter((x) => x >= start - q / 2 && x <= start + M.durOf(t.play.toks) * q + q / 2);
-    const res = M.scoreTaps(exp, taps, tol);
+    stopAll();
+    const xs = M.onsets(t.play);
+    // Tipps ab einem halben Schlag vor „Los!“ zählen; Tempo und Verzögerung schätzt die Bewertung selbst
+    const taps = r.taps.filter((x) => x >= start - 0.6 * q);
+    const res = M.scoreRhythm(xs, taps, q);
     MS().claps++;
     r.tapStage = 0;
-    const dots = res.offs.map((o) => `<i class="${o == null ? "miss" : Math.abs(o) < tol / 2 ? "hit" : "near"}" title="${o == null ? "verpasst" : o < 0 ? "etwas früh" : "etwas spät"}"></i>`).join("");
+    const dots = res.offs.map((o) => `<i class="${o == null || Math.abs(o) > res.tol ? "miss" : Math.abs(o) <= res.tol * 0.6 ? "hit" : "near"}" title="${o == null ? "verpasst" : Math.abs(o) <= res.tol * 0.6 ? "gut" : o < 0 ? "etwas früh" : "etwas spät"}"></i>`).join("");
     drawTap();
     const d = $("#mdots"); if (d) d.innerHTML = dots;
-    if (res.ok) submit(true, { tap: res });
-    else { r.tapMsg = res.miss ? `${res.miss} ${res.miss === 1 ? "Schlag fehlt" : "Schläge fehlen"}` + (res.extra > 1 ? `, ${res.extra} zu viel` : "") : `${res.extra} Tipper zu viel`; submit(false, { tap: res }); }
+    if (res.ok) { submit(true, { tap: res }); return; }
+    const w = res.worst >= 0 ? res.offs[res.worst] : 0;
+    r.tapMsg = res.missing ? `${res.missing} ${res.missing === 1 ? "Schlag fehlt" : "Schläge fehlen"}`
+      : res.extra > 1 ? `${res.extra} Tipper zu viel`
+      : !res.tempoOk ? (res.tempo < 1 ? "Etwas zu schnell, bleib beim Tempo vom Vorzählen" : "Etwas zu langsam, bleib beim Tempo vom Vorzählen")
+      : res.worst >= 0 ? `Die ${res.worst + 1}. Note kam ${w < 0 ? "zu früh" : "zu spät"}, achte auf die langen Noten`
+      : "Noch nicht ganz";
+    submit(false, { tap: res });
   }
   const next = () => { if (!RR) return; RR.i++; showTask(); };
   function submit(given, info) {
@@ -337,6 +401,12 @@
       fb("hint", `Nicht ganz. 💡 ${esc(t.tip || "Schau noch einmal genau hin.")}`);
       if (t.type === "choice") { const b = document.querySelector(`.kopts .opt[data-v="${r.lastOpt}"]`); if (b) { b.classList.add("bad"); b.disabled = true; } }
       if (t.type === "write") { const i = $("#kwi"); if (i) i.select(); }
+      if (t.type === "table") {
+        r.lbad = M.check(t, r.lfill).bad;
+        r.lsel = t.write ? null : r.lbad[0];
+        fb("hint", `Fast! ${r.lbad.length} ${r.lbad.length === 1 ? "Feld stimmt" : "Felder stimmen"} noch nicht (rot). 💡 ${esc(t.tip || "")}`);
+        drawTable();
+      }
       save(); updateBar();
       return;
     }
@@ -357,6 +427,7 @@
     if (t.type === "tf") document.querySelectorAll(".ktf tr").forEach((tr, i) => { tr.querySelectorAll(".segbtn").forEach((b) => { b.disabled = true; const v = b.dataset.v.endsWith(":1"); if (v === t.rows[i].v) b.classList.add("ok"); else if (r.sel[i] === v) b.classList.add("bad"); }); });
     if (t.type === "match") document.querySelectorAll(".kmo").forEach((b) => { b.disabled = true; const [i, j] = b.dataset.v.split(":").map(Number); if (t.ans[i].includes(j)) b.classList.add("ok"); else if ((r.sel[i] || []).includes(j)) b.classList.add("bad"); });
     if (t.type === "tap") { const p = $("#mpad"); if (p) p.disabled = true; }
+    if (t.type === "table") { r.lbad = ok ? [] : M.check(t, r.lfill).bad; r.lshow = true; r.lsel = null; drawTable(); }
     const g = $("#kgo"); if (g) g.remove();
     if (t.type === "tap") $("#kact").innerHTML = "";
   }
@@ -410,6 +481,7 @@
     if (t.type === "choice") return t.opts[g];
     if (t.type === "tf") return t.rows.map((x, i) => `${x.s} ${g[i] ? "stimmt" : "stimmt nicht"}`).join(" · ");
     if (t.type === "match") return t.left.map((l, i) => `${l} = ${t.right[g[i][0]]}`).join(" · ");
+    if (t.type === "table") { const bad = M.check(t, g).bad.length; return `${t.blanks.length - bad} von ${t.blanks.length} Lücken richtig`; }
     return String(g);
   };
   function renderResults() {
@@ -487,7 +559,9 @@
       case "mu-opt": if (r && !r.lock && r.cur.type === "choice") { r.lastOpt = +v; submit(+v); } break;
       case "mu-tf": if (r && !r.lock && r.cur.type === "tf") { const [i, val] = String(v).split(":"); r.sel[+i] = val === "1"; drawAnswer(); } break;
       case "mu-mat": if (r && !r.lock && r.cur.type === "match") { const [i, j] = String(v).split(":").map(Number); r.sel[i] = (r.sel[i] || []).includes(j) ? [] : [j]; drawAnswer(); } break;
-      case "mu-check": if (r && !r.lock) submit(r.cur.type === "match" ? r.sel.map((x) => x.slice()) : r.sel.slice()); break;
+      case "mu-check": if (r && !r.lock) submit(r.cur.type === "match" ? r.sel.map((x) => x.slice()) : r.cur.type === "table" ? Object.assign({}, r.lfill) : r.sel.slice()); break;
+      case "mu-lc": if (r && !r.lock && r.cur.type === "table") { r.lsel = v; drawTable(); } break;
+      case "mu-lo": ltPick(+v); break;
       case "mu-next": if (r && r.wait) next(); break;
       case "mu-quit": stopAll(); if (r && !r.done) { r.tok = -1; r.done = true; core.addTime(r); save(); } go("home"); break;
       case "mu-again": if (r && r.mode === "practice") startPlay(r.area); else go("home"); break;

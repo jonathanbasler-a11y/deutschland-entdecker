@@ -953,3 +953,20 @@ body.calm .mhero .mtrain { animation: none; }
 .rnew { background: #e0364d; color: #fff; font-size: .7rem; padding: 1px 6px; border-radius: 8px; vertical-align: middle; }
 .muhome .mode.mprofi { min-height: 0; padding: 10px 14px; opacity: .85; }
 .muhome .mode.mprofi b { font-size: 1rem; }
+/* Lückenblatt (Musik) */
+.mlt th { font-size: .85rem; }
+.mlt td { text-align: center; }
+.mlc { min-width: 64px; min-height: 48px; padding: 4px 8px; border-radius: 12px; border: 2px dashed var(--line); background: var(--panel2); color: inherit; font-weight: 800; font-size: 1rem; }
+.mlc.empty { color: var(--muted); }
+.mlc.sel { border: 3px solid var(--sun); box-shadow: 0 0 0 3px rgba(250, 204, 21, .25); }
+.mlc.bad, .mlin.bad { border: 2px solid var(--bad); }
+.mlc.ok, .mlin.ok { border: 2px solid var(--ok); }
+td.mlc.bad { border-radius: 0; color: var(--ok); font-weight: 800; }
+td.mlc.bad s { color: var(--bad); font-weight: 400; }
+.mlc .msym, .mlo .msym, td.mlc .msym { width: 40px !important; height: auto; }
+.mlin { width: 100%; min-width: 90px; min-height: 44px; border-radius: 10px; border: 2px dashed var(--line); background: var(--panel2); color: inherit; font-size: 1rem; padding: 4px 8px; text-align: center; }
+.mlbank { margin-top: 10px; }
+.mlopts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mlo { min-height: 48px; min-width: 56px; padding: 6px 12px; border-radius: 14px; background: var(--sun); color: var(--sun-ink); font-weight: 800; font-size: 1rem; border-bottom: 4px solid #c99200; }
+.mlo.sym { background: #fff; border-bottom-color: var(--line); }
+@media (max-width: 500px) { .mlt th { font-size: .7rem; } .mlt .mlong { display: none; } .mlc { min-width: 44px; padding: 2px 4px; font-size: .85rem; } .mlin { min-width: 64px; font-size: .9rem; } }

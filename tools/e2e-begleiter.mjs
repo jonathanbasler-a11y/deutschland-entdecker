@@ -38,6 +38,12 @@ const first4 = B.PROJECTS.slice(0, 4).reduce((a, x) => a + x.size, 0);
 assert.equal(B.building(first4 + 39).cur.id, B.PROJECTS[4].id);
 assert.equal(B.building(first4 + 39).placed, 39);
 assert.deepEqual(B.gearOf(1500), ["scarf", "helm", "torch"]);
+// mehr und teurere Ausrüstung: nur hinten angehängt, Reihenfolge nach Punkten
+assert.deepEqual(B.gearOf(35000).length, 8);
+assert.deepEqual(B.gearOf(299999).slice(8), ["shield", "wand", "comet", "planet", "diamond"]);
+assert.equal(B.gearOf(1e6).length, 14);
+assert.ok(B.GEAR.every((g, i) => i === 0 || g.xp > B.GEAR[i - 1].xp), "Ausrüstung aufsteigend nach Punkten");
+assert.ok(!/NaN|undefined/.test(B.dog(1e6, "", "Test", "hund")) && !/NaN|undefined/.test(B.dog(1e6, "", "Test", "pinguin")), "Tier mit aller Ausrüstung zeichnet sauber");
 assert.ok(B.dog(2000).includes(B.PAL.v) && !B.dog(0).includes(B.PAL.v), "Umhang erst beim Held-Hund");
 assert.ok(B.dog(300).includes(B.PAL.r) && !B.dog(0).includes(B.PAL.r), "Halstuch ab Junghund");
 const huette = B.PROJECTS[0].size;
