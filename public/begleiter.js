@@ -55,6 +55,13 @@
     { id: "stars", name: "Sternenfunkeln", xp: 10000 },
     { id: "wings", name: "Flügel", xp: 20000 },
     { id: "rainbow", name: "Regenbogen", xp: 35000 },
+    // nur hinten anhängen (die Zahl der freigeschalteten Teile wird gespeichert)
+    { id: "shield", name: "Ritterschild", xp: 50000 },
+    { id: "wand", name: "Zauberstab", xp: 70000 },
+    { id: "comet", name: "Komet", xp: 100000 },
+    { id: "planet", name: "Eigener Planet", xp: 140000 },
+    { id: "diamond", name: "Diamant", xp: 200000 },
+    { id: "dragon", name: "Drachen-Freund", xp: 300000 },
   ];
   // Jedes Tier hat eine eigene Pixelfigur (Blickrichtung rechts, Raster ~23×17). Farben über pal.
   // Form: body + zwei Schwanz-/Bein-Frames fürs Wedeln und Laufen (wie beim Hund).
@@ -389,6 +396,12 @@
       const it = on(slot);
       if (it) s += at(H2, slot, it.icon);
     }
+    if (gear.includes("comet")) s += ic("☄️", 3, -2.2, 4.2);
+    if (gear.includes("planet")) s += ic("🪐", mid, -2.6, 4);
+    if (gear.includes("shield")) s += ic("🛡️", sh.w * 0.3, sh.h * 0.82, sh.h * 0.36);
+    if (gear.includes("wand")) s += ic("🪄", sh.w - 1.2, sh.h + 0.6, sh.h * 0.32);
+    if (gear.includes("diamond")) s += ic("💎", 1.8, sh.h + 0.6, 3.2);
+    if (gear.includes("dragon")) s += `<g class="twk">${ic("🐉", 2.6, sh.h * 0.42, 4.6)}</g>`;
     if (gear.includes("stars")) s += `<g class="twk">${ic("✨", 1.5, 1, 4)}${ic("✨", sh.w - 1, -2.4, 3.4)}${ic("✨", Hb.cx - 4, -3.2, 2.6)}</g>`;
     return `<svg class="dog k-${K.id} st${stageOf(xp)}${gear.includes("aura") ? " aura" : ""} ${cls || ""}" viewBox="0 -7 ${sh.w} ${sh.h + 7}" shape-rendering="crispEdges" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${s}</svg>`;
   }
