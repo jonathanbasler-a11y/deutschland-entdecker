@@ -23,6 +23,8 @@ const RELI = { xp: 640, date: "2026-12-16", song: { title: "Lied", lines: [] }, 
 const OLD = { name: "Max", askedName: true, xp: 420, gift2: true, days: {}, mins: {}, badges: { start: "2026-11-01" }, kompass: { xp: 77, total: 12 }, focus: { xp: 30 }, math: { xp: 55 }, reli: RELI, pet: { name: "Saphir", kind: "hase", blocks: 39, decor: ["stern"] } };
 
 const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, serviceWorkers: "block", acceptDownloads: true });
+// alle Ton-Objekte merken, um auf dem iPad typische Ton-Unterbrechungen nachzustellen
+await ctx.addInitScript(() => { const A = window.AudioContext; window.__acs = []; window.AudioContext = class extends A { constructor(...x) { super(...x); window.__acs.push(this); } get state() { const st = super.state; return this.__int && st === "suspended" ? "interrupted" : st; } }; });
 await ctx.addInitScript(([k, old]) => {
   window.__DE_TEST = { noPlan: true, gateMs: 150, pauseMs: 300, pauseAfterMin: 1e9, mSeed: 5, mRoundLen: 4 };
   if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, JSON.stringify(old)); }
@@ -206,6 +208,18 @@ t = await cur();
 check(t.type === "tap" && t.key.startsWith("m:pk:"), "Profi-Klatschen: " + t.key);
 await playAll();
 
+// 6b) iPad: Ton unterbrochen (z. B. nach Bildschirm-Dimmen oder Abspielen ohne Tippen) – „Noch einmal hören“ muss ihn wieder anwerfen
+await toMusik();
+await p.click('[data-act="mu-play"][data-v="hoeren"]');
+await p.waitForSelector('.mugame [data-act="mu-listen"]');
+await p.waitForTimeout(700);
+await p.evaluate(() => Promise.all(window.__acs.map((a) => { a.__int = true; return a.suspend(); })));
+check(await p.evaluate(() => window.__acs.length > 0 && window.__acs.every((a) => a.state === "interrupted")), "Ton künstlich unterbrochen (wie iOS: „interrupted“)");
+await p.tap('[data-act="mu-listen"]');
+await p.waitForFunction(() => window.__acs.some((a) => a.state === "running"), null, { timeout: 3000 }).catch(() => {});
+check(await p.evaluate(() => window.__acs.some((a) => a.state === "running")), "„Noch einmal hören“ wirft unterbrochenen Ton wieder an");
+await p.click('[data-act="mu-quit"]');
+
 // 7) Tagesmission: 5 Etappen, dann Probe-Arbeit
 await toMusik();
 for (let step = 0; step < 5; step++) {
@@ -220,6 +234,7 @@ await p.click('.kresults [data-act="mu-probe"]');
 await p.waitForSelector(".mugame");
 t = await cur();
 check(t.mode === "probe", "Probe-Arbeit läuft");
+
 await playAll();
 txt = await p.textContent(".kresults");
 check(txt.includes("Probe-Arbeit geschafft") && /Note|ungefähr eine/.test(txt), "Probe-Arbeit: Ergebnis mit Note zur Orientierung");

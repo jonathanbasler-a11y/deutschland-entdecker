@@ -54,11 +54,23 @@
     try {
       // iPhone/iPad: auch bei Stummschalter hörbar (Safari 17+)
       if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
+      if (ac && ac.state === "closed") ac = null;
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === "suspended") ac.resume();
+      // iPad: nach Bildschirm-Dimmen, Mitteilungen oder automatischem Abspielen ohne Tippen steht der Ton oft auf
+      // "suspended" oder "interrupted". Dann bei jedem Tippen wieder anwerfen.
+      if (ac.state !== "running" && ac.resume) ac.resume().catch(() => {});
     } catch (e) { ac = null; }
     return ac;
   }
+  // Im Tippen selbst einen stillen Ton abspielen: so gibt iOS den Ton sicher frei
+  function unlockAudio() {
+    const a = audio();
+    if (!a || a.state === "running" && unlocked) return;
+    try { const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); unlocked = a.state === "running"; } catch (e) { /* */ }
+  }
+  let unlocked = false;
+  document.addEventListener("pointerdown", () => { if (ac || (RR && !RR.done)) unlockAudio(); }, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ac && ac.state !== "running") { unlocked = false; ac.resume().catch(() => {}); } });
   function blip(at, dur, kind) {
     const a = ac;
     if (!a) return;
@@ -152,6 +164,7 @@
   let RR = null;
   function newRound(mode, tasks, extra) {
     stopAll();
+    unlockAudio();
     RR = Object.assign({ tok: Math.random(), mode, q: tasks.map((t) => ({ t })), i: 0, results: [], xp: 0, combo: 0, t0: Date.now() }, extra || {});
     go("mu-game");
   }
