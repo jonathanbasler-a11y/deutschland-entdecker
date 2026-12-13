@@ -193,6 +193,7 @@
     KT("Die Achtelpause heißt in der Rhythmussprache „sa“.", false), KT("Eine Ganze Note belegt 2 Sitzplätze.", false),
   ];
   const TIPS = {
+    luecke: "Denk an die Übersicht: ta = Viertel-Note = 1 Platz, titi = zwei Achtel-Noten = 1 Platz, ta-o = Halbe-Note = 2 Plätze, sa = Viertel-Pause.",
     kennen: "Schau auf den Notenkopf (hohl oder ausgemalt), den Hals und das Fähnchen oder den Balken.",
     zug: "Zähle die Sitzplätze: Viertel = 1, zwei Achtel = 1, Halbe = 2, Ganze = 4, Achtel = ½. Pausen zählen mit!",
     sprechen: "Sprich Zeichen für Zeichen: ta, titi, ta-o, sa …",
@@ -218,6 +219,47 @@
   }
   const sigs = (level) => (level >= 2 ? [[2, 4], [3, 4], [4, 4], [4, 4]] : [[3, 4], [4, 4], [4, 4]]);
 
+  /* ---------- Lückenblatt: die Übersichtstabelle mit Lücken, jedes Mal eine andere Version ---------- */
+  const LT_COLS = ["sym", "silbe", "name", "platz"];
+  const LT_HEAD = { sym: "Symbol", silbe: "Rhythmussprache", name: "Notensprache", platz: "Sitzplätze im Wagon" };
+  // Schreibweise wie auf dem Blatt (Viertel-Note, 0,5)
+  const ltVal = (id, c) => (c === "sym" ? id : c === "silbe" ? BY[id].silbe : c === "name" ? BY[id].alt[0] : String(BY[id].plaetze).replace(".", ","));
+  function ltTask(spec, r, lvl, base) {
+    // Größe: höchstens etwa 12 Lücken, damit ein Blatt kurz bleibt
+    const all = lvl >= 2;
+    const nRows = spec.v === "eins" ? 4 : spec.v === "mix2" ? 5 : spec.v === "schreib" ? (all ? 6 : 4) : all ? 9 : 5;
+    const keep = new Set(L.shuffle(BASIC, r).slice(0, nRows)), rows = BASIC.filter((id) => keep.has(id));
+    const blanks = [];
+    rows.forEach((id, i) => {
+      let cs;
+      if (spec.v === "spalte") cs = [spec.c];
+      else if (spec.v === "mix") cs = L.shuffle(LT_COLS, r).slice(0, 1);
+      else if (spec.v === "mix2") cs = L.shuffle(LT_COLS, r).slice(0, 2);
+      else if (spec.v === "eins") { const given = pick(r, ["sym", "silbe", "name"]); cs = LT_COLS.filter((c) => c !== given); }
+      else cs = [pick(r, ["silbe", "name"])];
+      // nur die Sitzplätze stehen lassen wäre mehrdeutig (1 Platz = ta, titi oder sa)
+      if (LT_COLS.filter((c) => !cs.includes(c)).every((c) => c === "platz")) cs = cs.filter((c) => c !== "sym");
+      LT_COLS.forEach((c) => { if (cs.includes(c)) blanks.push(i + ":" + c); });
+    });
+    const ans = {}, accept = {}, others = {};
+    blanks.forEach((k) => { const [i, c] = k.split(":"); const id = rows[+i]; ans[k] = ltVal(id, c); });
+    const write = spec.v === "schreib";
+    if (write) blanks.forEach((k) => {
+      const [i, c] = k.split(":"), X = BY[rows[+i]];
+      accept[k] = c === "silbe" ? [X.silbe, X.silbe.replace(/-/g, "")] : [X.alt[0], X.name].concat(X.alt.slice(1));
+      others[k] = BASIC.filter((y) => y !== X.id).map((y) => (c === "silbe" ? BY[y].silbe : BY[y].name));
+    });
+    const opts = {};
+    LT_COLS.forEach((c) => {
+      const need = [...new Set(blanks.filter((k) => k.endsWith(":" + c)).map((k) => ans[k]))];
+      if (!need.length) return;
+      const pool = [...new Set(BASIC.map((id) => ltVal(id, c)))];
+      const extra = L.shuffle(pool.filter((x) => !need.includes(x)), r).slice(0, all ? 9 : 2);
+      opts[c] = L.shuffle(need.concat(extra), r);
+    });
+    const q = write ? "Lückenblatt: Schreib die fehlenden Wörter in die Tabelle." : spec.v === "spalte" ? `Lückenblatt: In der Spalte „${LT_HEAD[spec.c]}“ fehlt alles. Tippe ein Feld an und wähle.` : spec.v === "eins" ? "Lückenblatt für Profis: In jeder Zeile steht nur eins. Füll den Rest aus." : "Lückenblatt: Füll die Lücken in der Übersicht aus. Tippe ein Feld an und wähle.";
+    return Object.assign(base, { type: "table", q, rows, cols: LT_COLS, head: LT_HEAD, blanks, ans, opts, write, accept, others, explain: "Merke: Im Zug müssen immer alle Plätze belegt sein!" });
+  }
   function specs(area, opt) {
     const o = opt || {}, out = [];
     if (area === "kennen") {
@@ -228,6 +270,11 @@
       }
       for (let i = 0; i < 4; i++) out.push({ kind: "kt", i, key: "m:kt" + i, cat: "tf" });
       out.push({ kind: "km", v: "silbe", key: "m:km:s", cat: "match" }, { kind: "km", v: "name", key: "m:km:n", cat: "match" }, { kind: "km", v: "platz", key: "m:km:p", cat: "match" });
+    }
+    if (area === "luecke") {
+      for (const c of LT_COLS) out.push({ kind: "lt", v: "spalte", c, key: "m:lt:" + c, cat: "luecke" });
+      out.push({ kind: "lt", v: "mix", key: "m:lt:mix", cat: "luecke" }, { kind: "lt", v: "mix2", key: "m:lt:mix2", cat: "luecke" }, { kind: "lt", v: "eins", key: "m:lt:eins", cat: "luecke" });
+      if (!o.noWrite) out.push({ kind: "lt", v: "schreib", key: "m:lt:schreib", cat: "luecke" });
     }
     if (area === "zug") {
       for (const n of [2, 3, 4]) out.push({ kind: "zf", n, key: "m:zf:" + n, cat: "fehlt" });
@@ -313,6 +360,7 @@
         const rh = rhythm(r, [spec.n, 4], 1, lvl), a = variant(r, rh, [rh], true), b = a && variant(r, rh, [rh, a], true);
         return svgChoice(r, Object.assign(base, { q: "Hör gut zu! Welchen Rhythmus spielt die App? (▶ so oft du willst)", play: rh, autoPlay: true, explain: "Gespielt wurde: " + sylText(rh) }), rh, [a, b].filter(Boolean));
       }
+      case "lt": return ltTask(spec, r, lvl, base);
       case "kl": {
         const rh = rhythm(r, [spec.n, 4], lvl >= 2 && spec.n <= 3 ? 2 : 1, lvl);
         return Object.assign(base, { type: "tap", q: "Klatsch-Zettel: Hör dir den Rhythmus an. Dann tippe ihn auf die große Trommel (oder klatsche mit den Händen).", fig: rhythmSvg(rh, { syl: true, count: true }), play: rh, tempo: 66, explain: "Sprich dabei mit: " + sylText(rh) });
@@ -324,10 +372,10 @@
     }
     return null;
   }
-  function areaOf(kind) { return /^k[nspyzwtm]$/.test(kind) ? "kennen" : /^z/.test(kind) ? "zug" : /^s[pr]$/.test(kind) ? "sprechen" : kind === "hd" ? "hoeren" : kind === "kl" ? "klatschen" : "profi"; }
+  function areaOf(kind) { return /^k[nspyzwtm]$/.test(kind) ? "kennen" : /^z/.test(kind) ? "zug" : /^s[pr]$/.test(kind) ? "sprechen" : kind === "hd" ? "hoeren" : kind === "kl" ? "klatschen" : kind === "lt" ? "luecke" : "profi"; }
 
   /* ================= Runden ================= */
-  const W = { name: 2, silbe: 2.5, platz: 2, symbol: 1.5, write: 1, tf: 1, match: 1, fehlt: 3, voll: 2, takt: 2, zaehlen: 2, sprechen: 2, lesen: 1.5, hoeren: 1, klatschen: 1, profi: 1 };
+  const W = { name: 2, silbe: 2.5, platz: 2, symbol: 1.5, write: 1, tf: 1, match: 1, fehlt: 3, voll: 2, takt: 2, zaehlen: 2, sprechen: 2, lesen: 1.5, hoeren: 1, klatschen: 1, profi: 1, luecke: 1 };
   function weightFn(list, stats, recent) {
     const cnt = {};
     for (const s of list) cnt[s.cat] = (cnt[s.cat] || 0) + 1;
@@ -353,8 +401,10 @@
       // wie eine Arbeit: ohne Klatschen, keine Schreibaufgaben mit Tippfehler-Frust, mittlere Stufe
       const o = { level: 0 };
       const part = (area, k, oo) => build(specs(area, oo), k, {}, [], r, Object.assign({}, o, { level: r() < 0.7 ? 1 : 2 }));
-      const k = Math.round(n * 0.38), z = Math.round(n * 0.31), s = Math.round(n * 0.19);
-      out = L.shuffle(part("kennen", k).concat(part("zug", z), part("sprechen", s), part("hoeren", n - k - z - s)), r);
+      // eine Lückentabelle wie auf dem Blatt (ohne Schreiben), dann der Rest
+      const lt = build(specs("luecke", { noWrite: true }), 1, {}, [], r, { level: 2 });
+      const m = n - lt.length, k = Math.round(m * 0.38), z = Math.round(m * 0.31), s = Math.round(m * 0.19);
+      out = lt.concat(L.shuffle(part("kennen", k).concat(part("zug", z), part("sprechen", s), part("hoeren", m - k - z - s)), r));
     } else if (mode === "mix") {
       out = L.shuffle(build(specs("kennen"), Math.ceil(n / 3), stats, recent, r).concat(build(specs("zug"), Math.ceil(n / 3), stats, recent, r), build(specs("sprechen").concat(specs("hoeren")), n - 2 * Math.ceil(n / 3), stats, recent, r)), r);
     } else if (mode === "sprechen") out = build(specs("sprechen").concat(specs("hoeren")), n, stats, recent, r);
@@ -371,6 +421,11 @@
       case "match": return { ok: Array.isArray(given) && t.ans.every((a, i) => Array.isArray(given[i]) && given[i].length === 1 && a.includes(given[i][0])) };
       case "write": { const j = L.judge(given, t.accept, t.others); return { ok: j.ok, close: j.ok && j.kind !== "exact" && j.kind !== "case" }; }
       case "tap": return { ok: given === true };
+      case "table": {
+        const g = given && typeof given === "object" ? given : {};
+        const bad = t.blanks.filter((k) => (t.write ? !(typeof g[k] === "string" && L.judge(g[k], t.accept[k], t.others[k]).ok) : g[k] !== t.ans[k]));
+        return { ok: bad.length === 0, bad };
+      }
     }
     return { ok: false };
   }
@@ -381,6 +436,7 @@
       case "match": return t.left.map((l, i) => `${l} = ${t.right[t.ans[i][0]]}`).join(" · ");
       case "write": return t.accept[0];
       case "tap": return t.explain;
+      case "table": return [...new Set(t.blanks.map((k) => +k.split(":")[0]))].map((i) => { const X = BY[t.rows[i]]; return `${X.alt[0]} = ${X.silbe} = ${String(X.plaetze).replace(".", ",")} ${X.plaetze > 1 ? "Plätze" : "Platz"}`; }).join(" · ");
     }
     return "";
   }
@@ -440,7 +496,7 @@
     return { ok: best.tempoOk && miss === 0 && extra <= 1, hits, miss, missing: n - best.pr.length, extra, offs: best.offs, tempo: best.tempo, tempoOk: best.tempoOk, tol, worst: wv > tol ? worst : -1 };
   }
 
-  const api = { rng, NOTEN, BY, BASIC, KTF, barLen, durOf, fillBar, rhythm, events, onsets, syllables, sylText, rhythmSvg, symbolSvg, variant, sameOnsets, specs, task, round, check, solution, scoreTaps, scoreRhythm, platzText, fmt };
+  const api = { rng, NOTEN, BY, BASIC, LT_COLS, ltVal, KTF, barLen, durOf, fillBar, rhythm, events, onsets, syllables, sylText, rhythmSvg, symbolSvg, variant, sameOnsets, specs, task, round, check, solution, scoreTaps, scoreRhythm, platzText, fmt };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEMusik = api;
 })(typeof self !== "undefined" ? self : this);

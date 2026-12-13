@@ -106,6 +106,32 @@ check(!M.scoreTaps(exp, [0, 500, 1000, 2000], 150).ok, "Klatschen: ein Schlag fe
 check(M.scoreTaps(exp, exp.concat([1500]), 150).ok, "Klatschen: ein Tipper zu viel wird verziehen");
 check(!M.scoreTaps(exp, exp.concat([1400, 1600]), 150).ok, "Klatschen: zwei Tipper zu viel = noch nicht");
 check(!M.scoreTaps(exp, exp.map((x) => x + 300), 150).ok, "Klatschen: alles viel zu spät = noch nicht");
+// 6c) Lückenblatt: viele Versionen, jede lösbar und eindeutig
+{
+  const sigs = new Set();
+  let bad = 0, big = 0, amb = 0;
+  for (let s = 1; s <= 200; s++) {
+    for (const sp of M.specs("luecke")) {
+      const t = M.task(sp, M.rng(s), {}, { level: 1 + (s % 2) });
+      sigs.add(t.rows.join(",") + "|" + t.blanks.join(","));
+      if (t.blanks.length > 12) big++;
+      const g = {}; t.blanks.forEach((k) => (g[k] = t.write ? t.accept[k][0] : t.ans[k]));
+      if (!M.check(t, g).ok || M.check(t, {}).ok) bad++;
+      if (!t.write) for (const k of t.blanks) { const c = k.split(":")[1]; if (!t.opts[c] || !t.opts[c].includes(t.ans[k])) bad++; }
+      // jede Zeile muss eindeutig sein: nicht nur die Sitzplätze stehen lassen
+      t.rows.forEach((_, i) => { const given = M.LT_COLS.filter((c) => !t.blanks.includes(i + ":" + c)); if (given.length && given.every((c) => c === "platz")) amb++; if (!given.length) amb++; });
+    }
+  }
+  check(bad === 0, `Lückenblatt: jede Version lösbar, Lösung steht im Wortkasten (${bad} Fehler)`);
+  check(big === 0, "Lückenblatt: höchstens 12 Lücken je Blatt");
+  check(amb === 0, `Lückenblatt: jede Zeile eindeutig (${amb})`);
+  check(sigs.size > 500, `Lückenblatt: viele verschiedene Versionen (${sigs.size})`);
+  const w = M.task({ kind: "lt", v: "schreib", key: "m:lt:schreib", cat: "luecke" }, M.rng(4), {}, { level: 1 });
+  const g = {}; w.blanks.forEach((k) => { const c = k.split(":")[1], X = M.BY[w.rows[+k.split(":")[0]]]; g[k] = c === "silbe" ? X.silbe.replace(/-/g, "") : X.name.toLowerCase(); });
+  check(M.check(w, g).ok, "Lückenblatt schreiben: tao statt ta-o und Kleinschreibung gelten");
+  const p = M.round("probe", 16, {}, [], 9);
+  check(p.length === 16 && p.filter((t) => t.type === "table").length === 1 && !p.some((t) => t.type === "table" && t.write), "Probe-Arbeit enthält ein Lückenblatt (zum Antippen)");
+}
 // 6b) Klatschen nach eigenem Tempo (so bewertet die Trommel)
 {
   const xs = [0, 1, 1.5, 2, 4], q = 909, at = (off, sc, j = []) => xs.map((x, i) => off + x * q * sc + (j[i] || 0));

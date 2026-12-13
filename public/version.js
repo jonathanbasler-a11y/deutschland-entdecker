@@ -1,2 +1,2 @@
 // Versionsnummer der App. Muss zum Cache-Namen in sw.js passen (de-entdecker-v<n>), das prüft tools/test-offline.mjs.
-window.DE_VERSION = { n: 37, date: "2026-12-13" };
+window.DE_VERSION = { n: 38, date: "2026-12-13" };

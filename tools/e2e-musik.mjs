@@ -49,6 +49,19 @@ async function tapInTime(t, miss) {
     window.__DE_MU.evalNow();
   }, !!miss);
 }
+// Lückenblatt ausfüllen: Feld antippen, Wort aus dem Wortkasten wählen (oder schreiben); right=false trägt Falsches ein
+async function fillTable(right, wrongN = 1) {
+  const t = await p.evaluate(() => { const c = window.__DE_MU.R.cur; return { blanks: c.blanks, ans: c.ans, opts: c.opts, write: c.write, accept: c.accept }; });
+  let w = right ? 0 : wrongN;
+  for (const k of t.blanks) {
+    const col = k.split(":")[1];
+    if (t.write) { await p.fill(`.mlin[data-k="${k}"]`, w-- > 0 ? "falsch" : t.accept[k][0]); continue; }
+    await p.click(`.mlc[data-v="${k}"]`);
+    const want = t.ans[k], j = w-- > 0 ? t.opts[col].findIndex((o) => o !== want) : t.opts[col].indexOf(want);
+    await p.click(`.mlo[data-v="${j}"]`);
+  }
+  await p.click("#kgo");
+}
 async function solve() {
   const t = await cur();
   if (!t) return false;
@@ -58,6 +71,7 @@ async function solve() {
   else if (t.type === "tf") { for (let i = 0; i < t.rows.length; i++) await p.click(`[data-act="mu-tf"][data-v="${i}:${t.rows[i].v ? 1 : 0}"]`); await p.click("#kgo"); }
   else if (t.type === "match") { for (let i = 0; i < t.left.length; i++) await p.click(`[data-act="mu-mat"][data-v="${i}:${t.ans[i][0]}"]`); await p.click("#kgo"); }
   else if (t.type === "tap") await tapInTime(t);
+  else if (t.type === "table") await fillTable(true);
   await p.waitForFunction((i) => { const r = window.__DE_MU.R; return !r || r.done || r.i > i; }, i0, { timeout: 6000 });
   return true;
 }
@@ -162,6 +176,28 @@ await playAll();
 ms = await MS();
 check(ms.claps >= 3 && Object.keys(ms.stats).some((k) => k.startsWith("m:kl:")), `Klatschen gezählt (${ms.claps})`);
 
+// 5b) Lückenblatt: Felder antippen, Wortkasten, Fehler rot, dann richtig
+await p.click('[data-act="home"]');
+await p.click('[data-act="mu-play"][data-v="luecke"]');
+await p.waitForSelector(".mugame");
+t = await cur();
+check(t.type === "table" && (await p.$$(".mlt tbody tr")).length >= 4 && !!(await p.$(".mlt th")), "Lückenblatt: Tabelle mit Spalten wie auf dem Blatt");
+if (!(await p.evaluate(() => window.__DE_MU.R.cur.write))) {
+  check(await p.isDisabled("#kgo"), "Lückenblatt: Prüfen erst, wenn alles ausgefüllt ist");
+  await fillTable(false, 1);
+  await p.waitForFunction(() => window.__DE_MU.R.attempt === 1);
+  check((await p.$$(".mlc.bad")).length === 1 && (await p.textContent("#fb")).includes("Fast"), "Lückenblatt: ein falsches Feld wird rot markiert");
+  const k = await p.evaluate(() => window.__DE_MU.R.lbad[0]);
+  const j = await p.evaluate((k) => { const c = window.__DE_MU.R.cur; return c.opts[k.split(":")[1]].indexOf(c.ans[k]); }, k);
+  await p.click(`.mlo[data-v="${j}"]`);
+  await p.click("#kgo");
+  await p.waitForFunction((i) => window.__DE_MU.R.i > i || window.__DE_MU.R.done, t.i);
+  check(true, "Lückenblatt: verbessert = richtig");
+}
+await playAll();
+ms = await MS();
+check(Object.keys(ms.stats).some((k) => k.startsWith("m:lt:")), "Lückenblatt: Lernstand gezählt");
+
 // 6) Profi-Klatschen
 await p.click('[data-act="home"]');
 await p.click('[data-act="mu-play"][data-v="profi"]');
@@ -170,15 +206,15 @@ t = await cur();
 check(t.type === "tap" && t.key.startsWith("m:pk:"), "Profi-Klatschen: " + t.key);
 await playAll();
 
-// 7) Tagesmission: 4 Etappen, dann Probe-Arbeit
+// 7) Tagesmission: 5 Etappen, dann Probe-Arbeit
 await toMusik();
-for (let step = 0; step < 4; step++) {
+for (let step = 0; step < 5; step++) {
   await p.click(step === 0 ? '[data-act="mu-mission"]' : '.kresults [data-act="mu-mission"]');
   await p.waitForSelector(".mugame");
   await playAll();
 }
 ms = await MS();
-check(ms.missionsDone === 1 && ms.mission.step === 4, "Tagesmission mit 4 Etappen geschafft");
+check(ms.missionsDone === 1 && ms.mission.step === 5, "Tagesmission mit 5 Etappen (mit Lückenblatt) geschafft");
 check(!!(await p.$('.kresults [data-act="mu-probe"]')), "danach: Probe-Arbeit angeboten");
 await p.click('.kresults [data-act="mu-probe"]');
 await p.waitForSelector(".mugame");

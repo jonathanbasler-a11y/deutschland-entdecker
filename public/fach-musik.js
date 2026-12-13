@@ -36,8 +36,8 @@
     { xp: 0, name: "Zuhörer" }, { xp: 100, name: "Taktklopfer" }, { xp: 300, name: "Rhythmus-Schaffner" },
     { xp: 600, name: "Zugführer" }, { xp: 1000, name: "Trommel-Held" }, { xp: 1600, name: "Rhythmus-Profi" },
   ];
-  const STEPS = [{ mode: "kennen", name: "Noten", icon: "🎵", n: 5 }, { mode: "zug", name: "Zug", icon: "🚂", n: 5 }, { mode: "sprechen", name: "Sprechen", icon: "👂", n: 5 }, { mode: "klatschen", name: "Klatschen", icon: "👏", n: 3 }];
-  const MODES = { kennen: "🎵 Noten kennen", zug: "🚂 Rhythmus-Zug", sprechen: "🗣️ Sprechen und Hören", hoeren: "👂 Hördiktat", klatschen: "👏 Klatschen", profi: "⭐ Profi-Klatschen", mix: "🎶 Gemischt" };
+  const STEPS = [{ mode: "kennen", name: "Noten", icon: "🎵", n: 4 }, { mode: "luecke", name: "Lückenblatt", icon: "📋", n: 2 }, { mode: "zug", name: "Zug", icon: "🚂", n: 4 }, { mode: "sprechen", name: "Sprechen", icon: "👂", n: 4 }, { mode: "klatschen", name: "Klatschen", icon: "👏", n: 3 }];
+  const MODES = { kennen: "🎵 Noten kennen", luecke: "📋 Lückenblatt", zug: "🚂 Rhythmus-Zug", sprechen: "🗣️ Sprechen und Hören", hoeren: "👂 Hördiktat", klatschen: "👏 Klatschen", profi: "⭐ Profi-Klatschen", mix: "🎶 Gemischt" };
   const mstep = () => (MS().mission.day === dayKey() ? MS().mission.step : 0);
   const seed = () => (TEST.mSeed != null ? TEST.mSeed++ : Math.floor(Math.random() * 1e9));
   function record(t, ok) {
@@ -123,6 +123,7 @@
         </div>
         <div class="right">
           <button class="mode big rc1" data-act="mu-tabelle"><span class="ico">📋</span><div><b>Übersicht der Noten</b><br><span>Zeichen, Rhythmussprache, Name, Sitzplätze. Mit Anhören.</span></div></button>
+          <button class="mode big rc8" data-act="mu-play" data-v="luecke"><span class="ico">✏️</span><div><b>Lückenblatt</b><br><span>Die Übersicht mit Lücken, wie in der Arbeit. Jedes Mal eine andere Version.</span></div></button>
           <button class="mode big rc2" data-act="mu-play" data-v="kennen"><span class="ico">🎵</span><div><b>Noten kennen</b><br><span>Wie heißt das Zeichen? Wie spricht man es? Wie viele Plätze?</span></div></button>
           <button class="mode big rc3" data-act="mu-play" data-v="zug"><span class="ico">🚂</span><div><b>Rhythmus-Zug</b><br><span>Fehlender Fahrgast, ist der Zug voll?, welche Taktart?</span></div></button>
           <button class="mode big rc4" data-act="mu-play" data-v="sprechen"><span class="ico">🗣️</span><div><b>Sprechen und Hören</b><br><span>Rhythmen in ta-titi-Sprache lesen und anhören</span></div></button>
@@ -144,7 +145,7 @@
       </tbody></table></div></section>
       <section class="card"><h2>Merke: Im Zug müssen immer alle Plätze belegt sein!</h2><p class="muted">Im 4/4-Takt hat jeder Wagen 4 Plätze, im 3/4-Takt 3 Plätze. Auch Pausen sitzen im Zug.</p>
         <div class="mfigw">${M.rhythmSvg(merke, { count: true, seats: true, syl: true })}</div><div class="mfigw">${M.rhythmSvg(merke3, { count: true, seats: true, syl: true })}</div>
-        <div class="row"><button class="btn" data-act="mu-play" data-v="kennen">🎵 Jetzt üben</button></div></section></div>`;
+        <div class="row"><button class="btn" data-act="mu-play" data-v="kennen">🎵 Jetzt üben</button><button class="btn" data-act="mu-play" data-v="luecke">✏️ Als Lückenblatt üben</button></div></section></div>`;
   }
 
   /* ================= Runden ================= */
@@ -157,7 +158,7 @@
   const roundLen = (n) => TEST.mRoundLen || n;
   function startPlay(mode) {
     const m = MODES[mode] ? mode : "kennen";
-    newRound("practice", M.round(m, roundLen(m === "klatschen" || m === "profi" ? 5 : 8), MS().stats, MS().recent, seed()), { area: m, label: MODES[m] });
+    newRound("practice", M.round(m, roundLen(m === "klatschen" || m === "profi" ? 5 : m === "luecke" ? 3 : 8), MS().stats, MS().recent, seed()), { area: m, label: MODES[m] });
   }
   function startMission() {
     const step = mstep();
@@ -203,6 +204,7 @@
     if (r.i >= r.q.length) return r.mode === "probe" ? finishProbe() : finish();
     const it = r.q[r.i], t = it.t;
     r.cur = t; r.attempt = 0; r.lock = false; r.wait = false; r.sel = t.type === "match" ? t.left.map(() => []) : []; r.tapStage = 0; r.taps = null;
+    r.lfill = {}; r.lbad = []; r.lshow = false; r.lsel = t.type === "table" && !t.write ? t.blanks[0] : null;
     $("#kcard").classList.remove("good", "badc");
     const playBtn = t.play && t.type !== "tap" ? `<div class="row mplayrow"><button class="btn mplay" data-act="mu-listen">▶ ${t.autoPlay ? "Noch einmal hören" : "Anhören"}</button></div>` : "";
     $("#kq").innerHTML = `<p class="kqt">${esc(t.q)}</p>${t.fig ? `<div class="mfigw" id="mfig">${t.fig}</div>` : ""}${playBtn}`;
@@ -238,6 +240,41 @@
       return;
     }
     if (t.type === "tap") drawTap();
+    if (t.type === "table") drawTable();
+  }
+  /* ---------- Lückenblatt ---------- */
+  const ltShow = (c, v) => (c === "sym" ? M.symbolSvg(v, { label: M.BY[v].name }) : esc(v));
+  function drawTable() {
+    const r = RR, t = r.cur, a = $("#kans"), act = $("#kact");
+    const cell = (i, c) => {
+      const k = i + ":" + c, id = t.rows[i];
+      if (!t.blanks.includes(k)) return `<td class="${c === "silbe" ? "msil" : c === "platz" ? "mpl" : ""}">${ltShow(c, M.ltVal(id, c))}</td>`;
+      const v = r.lfill[k], bad = r.lbad.includes(k), ok = r.lshow && !bad;
+      const cls = `${bad ? " bad" : ""}${ok ? " ok" : ""}`;
+      if (r.lshow && bad) return `<td class="mlc bad"><s>${v != null && v !== "" ? (t.write ? esc(v) : ltShow(c, v)) : "–"}</s> ${ltShow(c, t.ans[k])}</td>`;
+      if (t.write) return `<td><input class="mlin${cls}" data-k="${k}" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="${esc(t.head[c])} für Zeile ${i + 1}" value="${esc(v || "")}" ${r.lock ? "readonly" : ""}></td>`;
+      return `<td><button class="mlc${cls}${r.lsel === k ? " sel" : ""}${v == null ? " empty" : ""}" data-act="mu-lc" data-v="${k}" aria-label="Lücke: ${esc(t.head[c])}" ${r.lock ? "disabled" : ""}>${v == null ? "?" : ltShow(c, v)}</button></td>`;
+    };
+    const col = r.lsel ? r.lsel.split(":")[1] : null;
+    const bank = !t.write && !r.lock && col && t.opts[col] ? `<div class="mlbank"><p class="muted">Wähle für das markierte Feld (${esc(t.head[col])}):</p><div class="mlopts">${t.opts[col].map((o, j) => `<button class="mlo${col === "sym" ? " sym" : ""}" data-act="mu-lo" data-v="${j}">${ltShow(col, o)}</button>`).join("")}</div></div>` : "";
+    a.innerHTML = `<div class="mtablew"><table class="tbl mtable mlt"><thead><tr>${t.cols.map((c) => `<th>${c === "platz" ? `Sitz­plätze<span class="mlong"> im Wagon</span>` : c === "silbe" ? "Rhythmus­sprache" : c === "name" ? "Noten­sprache" : esc(t.head[c])}</th>`).join("")}</tr></thead><tbody>${t.rows.map((_, i) => `<tr>${t.cols.map((c) => cell(i, c)).join("")}</tr>`).join("")}</tbody></table></div>${bank}`;
+    const full = t.blanks.every((k) => r.lfill[k] != null && String(r.lfill[k]).trim() !== "");
+    act.innerHTML = r.lock ? act.innerHTML : `<button class="btn" data-act="mu-check" id="kgo" ${full ? "" : "disabled"}>${r.mode === "probe" ? "Speichern" : "Prüfen"}</button>`;
+    a.querySelectorAll(".mlin").forEach((inp) => inp.addEventListener("input", () => {
+      r.lfill[inp.dataset.k] = inp.value; inp.classList.remove("bad");
+      const g = $("#kgo"); if (g) g.disabled = !t.blanks.every((k) => r.lfill[k] != null && String(r.lfill[k]).trim() !== "");
+    }));
+  }
+  function ltPick(j) {
+    const r = RR, t = r && r.cur;
+    if (!t || t.type !== "table" || r.lock || !r.lsel) return;
+    const col = r.lsel.split(":")[1];
+    r.lfill[r.lsel] = t.opts[col][j];
+    r.lbad = r.lbad.filter((k) => k !== r.lsel);
+    // weiter zur nächsten leeren Lücke
+    const i0 = t.blanks.indexOf(r.lsel), order = t.blanks.slice(i0 + 1).concat(t.blanks.slice(0, i0 + 1));
+    r.lsel = order.find((k) => r.lfill[k] == null || r.lbad.includes(k)) || r.lsel;
+    drawTable();
   }
   /* ---------- Klatschen: anhören, dann auf die Trommel tippen ---------- */
   function drawTap() {
@@ -351,6 +388,12 @@
       fb("hint", `Nicht ganz. 💡 ${esc(t.tip || "Schau noch einmal genau hin.")}`);
       if (t.type === "choice") { const b = document.querySelector(`.kopts .opt[data-v="${r.lastOpt}"]`); if (b) { b.classList.add("bad"); b.disabled = true; } }
       if (t.type === "write") { const i = $("#kwi"); if (i) i.select(); }
+      if (t.type === "table") {
+        r.lbad = M.check(t, r.lfill).bad;
+        r.lsel = t.write ? null : r.lbad[0];
+        fb("hint", `Fast! ${r.lbad.length} ${r.lbad.length === 1 ? "Feld stimmt" : "Felder stimmen"} noch nicht (rot). 💡 ${esc(t.tip || "")}`);
+        drawTable();
+      }
       save(); updateBar();
       return;
     }
@@ -371,6 +414,7 @@
     if (t.type === "tf") document.querySelectorAll(".ktf tr").forEach((tr, i) => { tr.querySelectorAll(".segbtn").forEach((b) => { b.disabled = true; const v = b.dataset.v.endsWith(":1"); if (v === t.rows[i].v) b.classList.add("ok"); else if (r.sel[i] === v) b.classList.add("bad"); }); });
     if (t.type === "match") document.querySelectorAll(".kmo").forEach((b) => { b.disabled = true; const [i, j] = b.dataset.v.split(":").map(Number); if (t.ans[i].includes(j)) b.classList.add("ok"); else if ((r.sel[i] || []).includes(j)) b.classList.add("bad"); });
     if (t.type === "tap") { const p = $("#mpad"); if (p) p.disabled = true; }
+    if (t.type === "table") { r.lbad = ok ? [] : M.check(t, r.lfill).bad; r.lshow = true; r.lsel = null; drawTable(); }
     const g = $("#kgo"); if (g) g.remove();
     if (t.type === "tap") $("#kact").innerHTML = "";
   }
@@ -424,6 +468,7 @@
     if (t.type === "choice") return t.opts[g];
     if (t.type === "tf") return t.rows.map((x, i) => `${x.s} ${g[i] ? "stimmt" : "stimmt nicht"}`).join(" · ");
     if (t.type === "match") return t.left.map((l, i) => `${l} = ${t.right[g[i][0]]}`).join(" · ");
+    if (t.type === "table") { const bad = M.check(t, g).bad.length; return `${t.blanks.length - bad} von ${t.blanks.length} Lücken richtig`; }
     return String(g);
   };
   function renderResults() {
@@ -501,7 +546,9 @@
       case "mu-opt": if (r && !r.lock && r.cur.type === "choice") { r.lastOpt = +v; submit(+v); } break;
       case "mu-tf": if (r && !r.lock && r.cur.type === "tf") { const [i, val] = String(v).split(":"); r.sel[+i] = val === "1"; drawAnswer(); } break;
       case "mu-mat": if (r && !r.lock && r.cur.type === "match") { const [i, j] = String(v).split(":").map(Number); r.sel[i] = (r.sel[i] || []).includes(j) ? [] : [j]; drawAnswer(); } break;
-      case "mu-check": if (r && !r.lock) submit(r.cur.type === "match" ? r.sel.map((x) => x.slice()) : r.sel.slice()); break;
+      case "mu-check": if (r && !r.lock) submit(r.cur.type === "match" ? r.sel.map((x) => x.slice()) : r.cur.type === "table" ? Object.assign({}, r.lfill) : r.sel.slice()); break;
+      case "mu-lc": if (r && !r.lock && r.cur.type === "table") { r.lsel = v; drawTable(); } break;
+      case "mu-lo": ltPick(+v); break;
       case "mu-next": if (r && r.wait) next(); break;
       case "mu-quit": stopAll(); if (r && !r.done) { r.tok = -1; r.done = true; core.addTime(r); save(); } go("home"); break;
       case "mu-again": if (r && r.mode === "practice") startPlay(r.area); else go("home"); break;
