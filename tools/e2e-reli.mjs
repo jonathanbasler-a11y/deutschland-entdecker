@@ -77,7 +77,7 @@ check(!!(await p.$('[data-act="subject"][data-v="reli"]')), "Reiter Reli ist da"
 await toReli();
 let txt = await p.textContent(".rhome");
 check(txt.includes("Liedtext fehlt noch") && txt.includes("Eltern-Übersicht") && !(await p.$('[data-act="r-play"][data-v="lied"]')), "ohne Liedtext: freundlicher Hinweis, kein „Lied üben“");
-check(/Reli-Arbeit in|Reli-Arbeit!/.test(await p.textContent(".top")) || (await RS()).date < "2026-12-12", "Countdown zur Reli-Arbeit");
+check(/Reli-Arbeit in|Reli-Arbeit!/.test(await p.textContent(".top")) || (await RS()).date < (await p.evaluate(() => new Date().toLocaleDateString("sv"))), "Countdown zur Reli-Arbeit (oder Arbeit schon vorbei)");
 check((await wide()) <= 1, "iPad quer: Reli-Startseite ohne seitliches Scrollen");
 // Reiter: das neueste Fach zuerst, Deutschland ganz rechts
 check((await p.$$eval(".subj", (b) => b.map((x) => x.dataset.v))).join(",") === "musik,reli,focus,kompass,math,de", "Fach-Reiter: Musik, Reli, Fokus, Kompass, Kopfrechnen, Deutschland");
