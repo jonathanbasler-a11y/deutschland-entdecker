@@ -233,10 +233,6 @@
     C("angst", "Luther sagte: Gott liebt die Menschen. Was folgt daraus für die Menschen?", "Wer das glaubt, muss keine Angst haben.", ["Man muss Gott Geld bezahlen.", "Man muss jeden Tag in die Kirche.", "Man muss Angst vor Gott haben."], "Gottes Liebe ist ein Geschenk. Wer ihm vertraut, kann ohne Angst leben."),
     C("prediger", "Was sagte der Ablassprediger über Reue?", "Es ist egal, ob dir deine Fehler leidtun. Hauptsache, du bezahlst.", ["Du musst deine Fehler ehrlich bereuen.", "Du musst Gott um Vergebung bitten.", "Du musst es bei den Menschen wiedergutmachen."], "Genau das fand Luther falsch: Vergebung kann man nicht kaufen."),
   ];
-  // Luther übersetzt die Weihnachtsgeschichte aus dem Griechischen (Lukas 2,7); Wortliste wie in der Bibel
-  const GR = [["καὶ", "und"], ["ἔτεκεν", "sie gebar"], ["τὸν", "den"], ["υἱὸν", "Sohn"], ["αὐτῆς", "ihren"], ["πρωτότοκον", "erstgeborenen"], ["ἐσπαργάνωσεν", "wickelte in Windeln"], ["αὐτὸν", "ihn"], ["ἀνέκλινεν", "legte"], ["ἐν", "in"], ["φάτνῃ", "Krippe"]];
-  const GR_Q = [1, 3, 5, 6, 8, 10]; // diese Wörter werden einzeln abgefragt
-  const LUKAS = ["Und sie gebar", "ihren ersten Sohn", "und wickelte ihn in Windeln", "und legte ihn in eine Krippe."];
   // Lückentext „Martin und die Reformation“ in eigenen Worten; Wörter wie im Kasten auf dem Arbeitsblatt
   const RLUECKE = [
     ["Martin wollte, dass die Menschen keine ＿＿＿ mehr vor einem strafenden Gott haben.", "Angst"],
@@ -248,16 +244,11 @@
   ];
   const RL_WORDS = RLUECKE.map((x) => x[1]);
   CHOICE.push(
-    C("griech", "Aus welcher Sprache übersetzte Luther das Neue Testament ins Deutsche?", "Aus dem Griechischen", ["Aus dem Englischen", "Aus dem Französischen", "Aus dem Italienischen"], "Das Neue Testament wurde zuerst auf Griechisch geschrieben."),
-    C("lukas", "In welchem Buch der Bibel steht die Weihnachtsgeschichte mit der Krippe?", "Im Buch Lukas", ["Im Buch Mose", "Im Buch Jona", "Im Buch der Psalmen"], "Im Lukas-Evangelium, Kapitel 2."),
-    C("lukassatz", "Wie übersetzte Luther diesen Satz aus der Weihnachtsgeschichte?", "Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine Krippe.", ["Und sie fand einen Stern und folgte ihm bis nach Bethlehem.", "Und die Hirten sangen ein Lied und gingen nach Hause.", "Und der Engel sprach: Fürchtet euch nicht!"], "Lukas 2,7: Maria bekommt Jesus und legt ihn in eine Krippe."),
     C("reform", "Was bedeutet „Reformation“?", "Die Erneuerung der Kirche", ["Ein neues Gebäude für den Papst", "Ein Fest im Sommer", "Eine Burg in Thüringen"], "Die Kirche sollte sich verändern und erneuern."),
     C("entsetzt", "Wie fanden der Papst, die Kardinäle und die Priester Luthers Vorschläge?", "Sie waren entsetzt und wollten, dass er alles zurücknimmt.", ["Sie freuten sich und lobten ihn.", "Sie haben sie gar nicht gelesen.", "Sie schenkten ihm die Wartburg."], "Er sollte zugeben, dass er sich geirrt hat. Aber Martin weigerte sich."),
     C("neukirche", "Was brachte die Reformation schließlich hervor?", "Eine neue Kirche, die evangelische Kirche", ["Einen neuen Kaiser", "Ein neues Kloster in Rom", "Eine neue Sprache"], "Aus der Reformation entstand die evangelische Kirche."),
     C("unterst", "Wie reagierten viele Menschen auf Martins Vorschläge?", "Sie griffen sie auf und unterstützten ihn.", ["Sie lachten ihn aus.", "Sie verbrannten alle Bibeln.", "Sie zogen nach Rom."], "Viele Menschen unterstützten Martin, auch in anderen Ländern."),
-    C("z_urtext", "⭐ Zusatzwissen: Warum übersetzte Luther aus dem Griechischen und nicht aus dem Lateinischen?", "Griechisch war die Sprache, in der das Neue Testament zuerst aufgeschrieben wurde.", ["Weil er kein Latein konnte.", "Weil der Papst es verboten hatte.", "Weil Griechisch kürzer ist."], "So kam er dem ursprünglichen Text am nächsten.", true),
   );
-  GR_Q.forEach((i, k) => CHOICE.push(C("gr" + i, `Was heißt das griechische Wort „${GR[i][0]}“ auf Deutsch?`, GR[i][1], [1, 2, 3].map((d) => GR[GR_Q[(k + d) % GR_Q.length]][1]), `„${GR[i][0]}“ heißt „${GR[i][1]}“.`)));
   // die vier Grundsätze: Bedeutung erkennen und umgekehrt
   SOLI.forEach((x, i) => {
     CHOICE.push(C("sm_" + i, `Was bedeutet „${x.la}“?`, `${x.de}: ${x.mean}`, SOLI.filter((y) => y !== x).map((y) => `${y.de}: ${y.mean}`), `${x.la} = ${x.de}.`));
@@ -303,9 +294,6 @@
     T("Der Ablassprediger sagte: Am wichtigsten ist, dass dir deine Fehler leidtun.", false),
     T("Viele Menschen unterstützten Martin und seine Vorschläge.", true),
     T("Die Reformation brachte eine neue Kirche hervor.", true),
-    T("Das Neue Testament wurde zuerst auf Griechisch geschrieben.", true),
-    T("Die Weihnachtsgeschichte steht im Buch Lukas.", true),
-    T("Luther übersetzte das Neue Testament aus dem Englischen.", false),
     T("Martin wollte, dass die Menschen mehr Angst vor Gott haben.", false),
     T("Auf der Wartburg lebte Martin unter seinem echten Namen.", false),
     T("Die Reformation blieb nur in der Stadt Wittenberg.", false),
@@ -329,8 +317,6 @@
     W("w_christ", "Solus ＿＿＿ heißt: allein Christus.", ["Christus"], "Ein anderer Name für Jesus.", "solus Christus.", false, LAT.filter((x) => x !== "Christus")),
     W("w_peter", "Für den Bau welcher Kirche in Rom war das Ablassgeld? Für den Peters…", ["dom", "Petersdom"], "Eine große Kirche heißt auch Dom.", "Für den Petersdom."),
     W("w_ablass", "Was verkaufte der Ablassprediger? Ablass…", ["brief", "briefe", "Ablassbrief", "Ablassbriefe"], "Ein Stück Papier, wie ein Brief.", "Ablassbriefe."),
-    W("w_krippe", "Welches Wort fehlt? „Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine ＿＿＿.“", ["Krippe"], "Ein Futtertrog für Tiere im Stall.", "… und legte ihn in eine Krippe."),
-    W("w_griech", "Aus welcher Sprache übersetzte Luther das Neue Testament?", ["Griechisch", "aus dem Griechischen", "Griechischen"], "Die Sprache der alten Griechen.", "Aus dem Griechischen."),
     W("z_w_jahr", "In welchem Jahr kamen die 95 Thesen? (Zahl)", ["1517"], "15…", "1517."),
     W("z_w_stadt", "In welcher Stadt hängte Luther die Thesen auf?", ["Wittenberg", "Lutherstadt Wittenberg"], "Sie fängt mit W an.", "In Wittenberg."),
   ];
@@ -432,7 +418,7 @@
   }
   /* ================= Wichtige Wörter (Grundbegriffe) ================= */
   // t: Begriff, d: Erklärung für Kinder, alt: weitere richtige Schreibweisen, z: Zusatzwissen
-  const B = (t, d, alt, z) => ({ t, d, alt: alt || [], z: !!z });
+  const B = (t, d, alt, z, raus) => ({ t, d, alt: alt || [], z: !!z, raus: !!raus }); // raus: kommt laut Lehrkraft nicht dran (Eintrag bleibt, weil die Schlüssel an der Position hängen)
   const BEGRIFFE = [
     B("Mönch", "Ein Mann, der im Kloster lebt und sein Leben ganz Gott schenkt. Er betet viel und arbeitet."),
     B("Kloster", "Ein Haus, in dem Mönche oder Nonnen zusammen leben, beten und arbeiten."),
@@ -467,23 +453,23 @@
     B("Hölle", "Ein Ort der Strafe nach dem Tod. Davor hatten die Menschen damals große Angst."),
     B("Reformation", "Die Erneuerung der Kirche, die mit Luther anfing. Daraus entstand die evangelische Kirche."),
     B("Ablassbrief", "Ein Zettel, den man damals kaufen konnte, damit einem Strafen für Sünden erlassen werden.", ["Ablass"]),
-    B("Griechisch", "Die Sprache, in der das Neue Testament zuerst geschrieben wurde. Luther übersetzte es aus dem Griechischen ins Deutsche."),
-    B("Neues Testament", "Der zweite Teil der Bibel. Darin stehen die Geschichten von Jesus, zum Beispiel die Weihnachtsgeschichte.", ["Testament"]),
+    B("Griechisch", "Die Sprache, in der das Neue Testament zuerst geschrieben wurde. Luther übersetzte es aus dem Griechischen ins Deutsche.", [], false, true),
+    B("Neues Testament", "Der zweite Teil der Bibel. Darin stehen die Geschichten von Jesus und seinen Jüngern.", ["Testament"]),
     B("Kardinal", "Ein sehr wichtiger Mann der Kirche. Die Kardinäle helfen dem Papst und wählen einen neuen Papst.", ["Kardinäle"]),
     B("Priester", "Ein Mann der Kirche, der Gottesdienste feiert und sich um die Menschen in der Gemeinde kümmert.", ["Pfarrer"]),
-    B("Weihnachtsgeschichte", "Die Geschichte von der Geburt Jesu im Stall in Bethlehem. Sie steht im Buch Lukas in der Bibel.", ["Weihnachten"]),
+    B("Weihnachtsgeschichte", "Die Geschichte von der Geburt Jesu im Stall in Bethlehem. Sie steht im Buch Lukas in der Bibel.", ["Weihnachten"], false, true),
   ];
   function begriffSpecs(opt) {
     const o = opt || {}, out = [];
     BEGRIFFE.forEach((b, i) => {
-      if (o.noZ && b.z) return;
+      if (b.raus || (o.noZ && b.z)) return;
       const g = b.z ? 0.4 : 1;
       out.push({ kind: "bdef", i, key: "w:d:" + i, g, cat: "bdef" }, { kind: "bterm", i, key: "w:t:" + i, g, cat: "bterm" }, { kind: "bwrite", i, key: "w:w:" + i, g, cat: "bwrite" });
     });
     return out;
   }
   function begriffTask(spec, r) {
-    const b = BEGRIFFE[spec.i], others = BEGRIFFE.filter((x) => x !== b && !x.z);
+    const b = BEGRIFFE[spec.i], others = BEGRIFFE.filter((x) => x !== b && !x.z && !x.raus);
     const base = { key: spec.key, area: "begriffe", z: b.z };
     if (spec.kind === "bdef") return choice(r, Object.assign(base, { q: `Was bedeutet „${b.t}“?`, tip: "Lies jede Erklärung genau. Welche passt zu dem Wort?", explain: `${b.t}: ${b.d}` }), b.d, L.shuffle(others, r).slice(0, 3).map((x) => x.d));
     if (spec.kind === "bterm") return choice(r, Object.assign(base, { q: `Welches Wort passt? ${b.d}`, tip: "Lies den Satz noch einmal langsam.", explain: `${b.t}: ${b.d}` }), b.t, L.shuffle(others, r).slice(0, 3).map((x) => x.t));
@@ -546,14 +532,13 @@
     specs.push({ kind: "soli", v: 0, key: "c:soli0", g: 1, cat: "match" }, { kind: "soli", v: 1, key: "c:soli1", g: 1, cat: "match" });
     WER.forEach((x, i) => specs.push({ kind: "wer", i, key: "c:wer" + i, g: x.m ? 1.5 : 1, cat: "wer" }));
     specs.push({ kind: "wsort", v: 0, key: "c:wsort0", g: 1, cat: "match" }, { kind: "wsort", v: 1, key: "c:wsort1", g: 1, cat: "match" });
-    specs.push({ kind: "lukas", key: "c:lukasorder", g: 1, cat: "order", neu: true }, { kind: "grm", v: 0, key: "c:grm0", g: 1, cat: "match", neu: true }, { kind: "grm", v: 1, key: "c:grm1", g: 1, cat: "match", neu: true });
     RLUECKE.forEach((x, i) => specs.push({ kind: "rl", i, key: "c:rl" + i, g: 1.3, cat: "luecke", neu: true }));
     specs.push({ kind: "rlm", v: 0, key: "c:rlm0", g: 1, cat: "match", neu: true }, { kind: "rlm", v: 1, key: "c:rlm1", g: 1, cat: "match", neu: true });
     if (!o.noSelf) for (const s of SELF) specs.push({ kind: "s", id: s.id, key: "c:" + s.id, g: 1, cat: "self" });
     for (const x of specs) if (NEU.has(x.key)) x.neu = true;
     return specs;
   }
-  const NEU = new Set(["c:griech", "c:lukas", "c:lukassatz", "c:reform", "c:entsetzt", "c:neukirche", "c:unterst", "c:z_urtext", "c:w_krippe", "c:w_griech", "c:z_jahr", "c:z_stadt"].concat(GR_Q.map((i) => "c:gr" + i)));
+  const NEU = new Set(["c:reform", "c:entsetzt", "c:neukirche", "c:unterst", "c:z_jahr", "c:z_stadt"]);
   // 3 Aussagen, mindestens eine stimmt und eine stimmt nicht
   function tfTask(list, base, r) {
     const t = L.shuffle(list.filter((x) => x.v), r)[0], f = L.shuffle(list.filter((x) => !x.v), r)[0];
@@ -590,11 +575,6 @@
       const left = L.shuffle(SOLI, r), right = L.shuffle(SOLI, r);
       const field = spec.v === 0 ? "de" : "mean";
       return Object.assign(base, { type: "match", q: spec.v === 0 ? "Was heißt das auf Deutsch? Ordne zu." : "Was bedeutet das? Ordne zu.", left: left.map((x) => x.la), right: right.map((x) => x[field]), ans: left.map((x) => [right.indexOf(x)]), tip: "„fide“ klingt wie „Vertrauen“, „scriptura“ wie „Schrift“, „gratia“ wie „gratis“: geschenkt.", explain: SOLI.map((x) => `${x.la} = ${x.de}`).join(" · ") });
-    }
-    if (spec.kind === "lukas") return Object.assign(base, { type: "order", q: "Luther übersetzte die Weihnachtsgeschichte (Lukas 2,7) aus dem Griechischen. Bring seinen Satz in die richtige Reihenfolge.", items: LUKAS.slice(), pool: L.shuffle(LUKAS, r), tip: "Zuerst wird das Kind geboren, dann gewickelt, dann in die Krippe gelegt.", explain: LUKAS.join(" ") });
-    if (spec.kind === "grm") {
-      const pick4 = L.shuffle(spec.v === 0 ? GR_Q.map((i) => GR[i]) : GR, r).slice(0, 4), right = L.shuffle(pick4, r);
-      return Object.assign(base, { type: "match", q: "Griechisch – Deutsch: Was heißt das? Ordne zu.", left: pick4.map((x) => x[0]), right: right.map((x) => x[1]), ans: pick4.map((x) => [right.indexOf(x)]), tip: "Denk an den Satz: Und sie gebar ihren ersten Sohn und wickelte ihn in Windeln und legte ihn in eine Krippe.", explain: pick4.map((x) => `${x[0]} = ${x[1]}`).join(" · ") });
     }
     if (spec.kind === "rl") {
       const [sent, word] = RLUECKE[spec.i];
@@ -705,7 +685,7 @@
     return "";
   }
 
-  const api = { GR, LUKAS, RLUECKE, rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD, WER, damalsSpecs, damalsTask, DCHOICE, DTF, DWRITE, DMATCH, DSELF };
+  const api = { RLUECKE, rng, parseSong, toLines, summary, gapWords, rhymeKey, rhymes, liedSpecs, liedTask, begriffSpecs, begriffTask, bedSpecs, bedTask, findQuote, BEGRIFFE, BEDEUTUNG, inhaltSpecs, inhaltTask, round, check, solution, lineOk, SOLI, CHOICE, TF, WRITE, LIFE, SELF, HEAD, WER, damalsSpecs, damalsTask, DCHOICE, DTF, DWRITE, DMATCH, DSELF };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.DEReli = api;
 })(typeof self !== "undefined" ? self : this);

@@ -111,11 +111,11 @@ check((await p.textContent(".kresults .score")).trim() === "4 / 4", "Leben damal
 await p.click('[data-act="home"]');
 await p.waitForSelector(".rhome");
 
-// 2c) Bibel und Reformation (neu): Lückentext, Griechisch, Weihnachtsgeschichte; alter Stand bleibt
+// 2c) Bibel und Reformation (neu): Lückentext; keine griechischen Übersetzungen (laut Lehrkraft nicht in der Arbeit); alter Stand bleibt
 const beforeNeu = await RS();
 await p.click('[data-act="r-play"][data-v="neu"]');
 await p.waitForSelector(".rgame");
-for (let k = 0; k < 4; k++) { const c = await cur(); if (!c) break; check(c.area === "inhalt" && /^c:(rl|rlm|gr|grm|lukas|griech|reform|entsetzt|neukirche|unterst|z_urtext|w_krippe|w_griech|z_jahr|z_stadt)/.test(c.key), "Bibel und Reformation: " + c.key); await solve(); }
+for (let k = 0; k < 4; k++) { const c = await cur(); if (!c) break; check(c.area === "inhalt" && /^c:(rl|rlm|reform|entsetzt|neukirche|unterst|z_jahr|z_stadt)/.test(c.key), "Bibel und Reformation: " + c.key); await solve(); }
 await p.waitForSelector(".kresults");
 const afterNeu = await RS();
 check(Object.keys(beforeNeu.stats).every((k) => afterNeu.stats[k] && afterNeu.stats[k].n >= beforeNeu.stats[k].n) && afterNeu.xp > beforeNeu.xp, "Bibel und Reformation: alter Lernstand bleibt, neue Punkte dazu");
