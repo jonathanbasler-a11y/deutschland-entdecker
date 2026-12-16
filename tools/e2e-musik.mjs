@@ -94,7 +94,7 @@ check((await p.$$eval(".subj", (x) => x.map((y) => y.dataset.v))).join(",") === 
 await toMusik();
 let txt = await p.textContent(".muhome");
 check(txt.includes("Rhythmus-Zug") && txt.includes("Klatschen") && txt.includes("Hördiktat") && txt.includes("Probe-Arbeit"), "Startseite: Rhythmus-Zug, Klatschen, Hördiktat, Probe-Arbeit");
-check(/Musikarbeit in|Musikarbeit!/.test(await p.textContent(".top")) || (await MS()).date < "2026-12-12", "Countdown zur Musikarbeit");
+check(/Musikarbeit in|Musikarbeit!/.test(await p.textContent(".top")) || (await MS()).date < (await p.evaluate(() => new Date().toLocaleDateString("sv"))), "Countdown zur Musikarbeit (oder Arbeit schon vorbei)");
 const s0 = await p.evaluate(() => JSON.parse(JSON.stringify(window.__DE.S)));
 check(JSON.stringify(s0.reli.stats) === JSON.stringify(RELI.stats) && s0.reli.xp === 640 && s0.reli.probes.length === 1 && s0.pet.name === "Saphir" && s0.kompass.xp === 77, "Reli-Fortschritt, Tier und andere Fächer bleiben unverändert");
 check((await wide()) <= 0, "iPad quer: kein seitliches Scrollen");

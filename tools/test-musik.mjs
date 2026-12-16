@@ -106,6 +106,19 @@ check(!M.scoreTaps(exp, [0, 500, 1000, 2000], 150).ok, "Klatschen: ein Schlag fe
 check(M.scoreTaps(exp, exp.concat([1500]), 150).ok, "Klatschen: ein Tipper zu viel wird verziehen");
 check(!M.scoreTaps(exp, exp.concat([1400, 1600]), 150).ok, "Klatschen: zwei Tipper zu viel = noch nicht");
 check(!M.scoreTaps(exp, exp.map((x) => x + 300), 150).ok, "Klatschen: alles viel zu spät = noch nicht");
+// 6a) „Ist der Wagen voll?“: auch ein zu voller Wagen hat keinen Taktstrich in der Mitte
+//     (sonst sieht der zusätzliche Fahrgast wie der Anfang eines neuen Takts aus)
+{
+  const barLine = /<line x1="[\d.]+" y1="24" x2="[\d.]+" y2="72"/;
+  let lines = 0, kinds = new Set();
+  for (let s = 1; s <= 300; s++) for (const n of [3, 4]) {
+    const t = M.task({ kind: "zv", n, key: "m:zv:" + n, cat: "voll" }, M.rng(s), {}, { level: 1 + (s % 2) });
+    kinds.add(t.opts[t.ans]);
+    if (barLine.test(t.fig)) lines++;
+  }
+  check(lines === 0 && kinds.size === 3, `Wagen voll?: nie ein Taktstrich in der Mitte, alle drei Antworten kommen vor (${lines})`);
+  check(barLine.test(M.rhythmSvg({ sig: [4, 4], toks: ["q", "q", "q", "q", "q"] }, { noEnd: true })) && !barLine.test(M.rhythmSvg({ sig: [4, 4], toks: ["q", "q", "q", "q", "q"] }, { noEnd: true, oneBar: true })), "Taktstrich-Erkennung im Test funktioniert");
+}
 // 6c) Lückenblatt: viele Versionen, jede lösbar und eindeutig
 {
   const sigs = new Set();

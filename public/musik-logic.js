@@ -97,9 +97,10 @@
     }
     return s;
   }
-  // o: { sig, count (Zählzeiten), seats (Sitzplätze als Kästchen), gap (Index des Zeichens, das als „?“ fehlt), syl (Silben), hi (Index hervorheben), noEnd, label }
+  // o: { sig, count (Zählzeiten), seats (Sitzplätze als Kästchen), gap (Index des Zeichens, das als „?“ fehlt), syl (Silben), hi (Index hervorheben), noEnd, oneBar, label }
   function rhythmSvg(rh, opt) {
-    const o = opt || {}, bl = barLen(rh.sig), evs = events(rh), total = durOf(rh.toks);
+    // oneBar: alles als ein einziger Wagen zeichnen (kein Taktstrich in der Mitte), z. B. wenn ein Takt absichtlich zu voll ist
+    const o = opt || {}, evs = events(rh), total = durOf(rh.toks), bl = o.oneBar ? Math.max(total, barLen(rh.sig)) : barLen(rh.sig);
     const x0 = o.sig === false ? 18 : 48;
     const nBars = Math.max(1, Math.ceil(total / bl - 1e-9));
     const X = (t) => x0 + t * U + Math.floor(t / bl + 1e-9) * BARPAD;
@@ -334,7 +335,7 @@
         if (kind === "long") toks.splice(Math.floor(r() * (toks.length + 1)), 0, pick(r, ["q", "ee"]));
         const show = { sig: rh.sig, toks }, sum = durOf(toks);
         const ans = sum === spec.n ? "Ja, alle Plätze sind belegt." : sum < spec.n ? "Nein, es ist noch ein Platz frei." : "Nein, es sind zu viele Fahrgäste.";
-        return choice(r, Object.assign(base, { q: `Ist der ${spec.n}/4-Zug richtig voll?`, fig: rhythmSvg(show, { noEnd: true, label: "ein Takt" }), explain: `Zusammen ${fmt(sum)} Plätze, ${spec.n} müssen es sein.` }), ans, ["Ja, alle Plätze sind belegt.", "Nein, es ist noch ein Platz frei.", "Nein, es sind zu viele Fahrgäste."], 3);
+        return choice(r, Object.assign(base, { q: `Ist dieser Wagen im ${spec.n}/4-Takt richtig voll? (${spec.n} Plätze)`, fig: rhythmSvg(show, { noEnd: true, oneBar: true, label: "ein Wagen" }), explain: `Zusammen ${fmt(sum)} Plätze, ${spec.n} müssen es sein.` }), ans, ["Ja, alle Plätze sind belegt.", "Nein, es ist noch ein Platz frei.", "Nein, es sind zu viele Fahrgäste."], 3);
       }
       case "zt": case "zt2": {
         const n = pick(r, [2, 3, 4]), rh = rhythm(r, [n, 4], 2, spec.kind === "zt" ? 1 : lvl);
