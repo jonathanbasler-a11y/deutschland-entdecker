@@ -128,7 +128,7 @@ check(specs.filter((s) => s.kind === "gap").length >= 14, "Lückentext für fast
   }
   check(ok, "jede Inhaltsfrage lösbar und eindeutig (mit 8 Zufallszahlen)");
   { const zKeys = new Set(R.CHOICE.filter((c) => c.z).map((c) => "c:" + c.id).concat(R.WRITE.filter((w) => w.z).map((w) => "c:" + w.id)));
-    check(zKeys.size >= 2 && R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !zKeys.has(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte"); }
+    check(zKeys.size >= 1 && R.inhaltSpecs({ noZ: true, noSelf: true }).every((s) => !zKeys.has(s.key) && s.cat !== "self"), "Probe ohne Zusatzwissen und ohne eigene Sätze in der Mitte"); }
 }
 
 // 4a) Zwei Kirchenmänner (Wer sagt das?) und Leben damals
@@ -226,6 +226,21 @@ const BEDTXT = "Strophe 9\n" + R.BEDEUTUNG.map((d, i) => `kurz ${i}\nZeile ${i} 
   let withW = 0, recentW = 0;
   for (let sd = 1; sd <= 300; sd++) { if (R.round("inhalt", [], 8, stats, [], sd).some((t) => t.key === wrongKey)) withW++; if (R.round("inhalt", [], 8, {}, [wrongKey], sd).some((t) => t.key === wrongKey)) recentW++; }
   check(withW > recentW * 3, `falsch beantwortete Fragen kommen öfter (${withW}) als eben gesehene (${recentW})`);
+}
+
+// Laut Lehrkraft kommen keine griechischen Übersetzungen dran: keine Aufgabe darf Griechisch oder die Lukas-Übersetzung abfragen
+{
+  const lines = R.toLines(SONG);
+  const GRIECH = /griech|[\u0370-\u03ff\u1f00-\u1fff]|lukas|weihnacht|krippe/i;
+  let bad = [];
+  for (const mode of ["lied", "inhalt", "bedeutung", "begriffe", "damals", "probe", "neu"]) for (let sd = 1; sd <= 60; sd++) {
+    for (const t of R.round(mode, lines, mode === "probe" ? 16 : 8, {}, [], sd)) {
+      const shown = [t.q, t.explain, t.tip, t.ans, ...(t.opts || []), ...(t.left || []), ...(t.right || []), ...(t.items || []), ...(t.accept || [])].filter((x) => typeof x === "string").join(" ");
+      if (GRIECH.test(shown) && !/Sprache schrieb Luther die vier/.test(t.q || "")) bad.push(t.key);
+    }
+  }
+  check(bad.length === 0, "keine griechischen Übersetzungen mehr in Reli" + (bad.length ? ": " + [...new Set(bad)].join(", ") : ""));
+  check(!R.inhaltSpecs().some((x) => /^c:(gr|lukas|griech|z_urtext|w_krippe|w_griech)/.test(x.key)) && !R.begriffSpecs().some((x) => R.BEGRIFFE[x.i].raus), "griechische Aufgaben und Begriffe nicht mehr in der Auswahl");
 }
 
 console.log(fails ? `\n${fails} FEHLER` : "\nAlle Reli-Tests bestanden.");
