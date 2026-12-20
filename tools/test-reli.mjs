@@ -243,5 +243,15 @@ const BEDTXT = "Strophe 9\n" + R.BEDEUTUNG.map((d, i) => `kurz ${i}\nZeile ${i} 
   check(!R.inhaltSpecs().some((x) => /^c:(gr|lukas|griech|z_urtext|w_krippe|w_griech)/.test(x.key)) && !R.begriffSpecs().some((x) => R.BEGRIFFE[x.i].raus), "griechische Aufgaben und Begriffe nicht mehr in der Auswahl");
 }
 
+// Die Form verrät die Lösung nicht: Beginnt die Antwort mit Ja/Nein/Weil/Damit/Zum …, beginnt mindestens eine falsche Antwort genauso
+{
+  const MARK = new Set("ja nein weil damit zum zur aus als für mit".split(" "));
+  const f = (x) => x.replace(/^[„"]/, "").split(/[ ,.:]/)[0].toLowerCase();
+  const bad = [...R.CHOICE, ...R.DCHOICE].filter((c) => MARK.has(f(c.ans)) && !c.wrong.some((w) => f(w) === f(c.ans))).map((c) => c.id);
+  check(bad.length === 0, "Auswahl: Satzanfang der Lösung kommt auch bei einer falschen Antwort vor" + (bad.length ? ": " + bad.join(", ") : ""));
+  const lists = new Set(); for (let sd = 1; sd <= 30; sd++) lists.add(R.inhaltTask({ kind: "rl", i: 0, key: "c:rl0" }, R.rng(sd)).q);
+  check(lists.size > 5, `Lückentext Reformation: Wortkasten gemischt (${lists.size} Reihenfolgen)`);
+}
+
 console.log(fails ? `\n${fails} FEHLER` : "\nAlle Reli-Tests bestanden.");
 process.exit(fails ? 1 : 0);

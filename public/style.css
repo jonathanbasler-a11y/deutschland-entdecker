@@ -970,3 +970,11 @@ td.mlc.bad s { color: var(--bad); font-weight: 400; }
 .mlo { min-height: 48px; min-width: 56px; padding: 6px 12px; border-radius: 14px; background: var(--sun); color: var(--sun-ink); font-weight: 800; font-size: 1rem; border-bottom: 4px solid #c99200; }
 .mlo.sym { background: #fff; border-bottom-color: var(--line); }
 @media (max-width: 500px) { .mlt th { font-size: .7rem; } .mlt .mlong { display: none; } .mlc { min-width: 44px; padding: 2px 4px; font-size: .85rem; } .mlin { min-width: 64px; font-size: .9rem; } }
+/* Etappenleiste auf schmalen Handys: 5 Etappen + Ziel passen ohne seitliches Scrollen */
+.mission .path li { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .mission .path { gap: 3px; }
+  .mission .path li { font-size: .7rem; }
+  .mission .path .dot { width: 36px; height: 36px; font-size: 1rem; }
+  .mission .path li:not(:last-child)::after { top: 18px; left: calc(50% + 20px); right: calc(-50% + 20px); }
+}

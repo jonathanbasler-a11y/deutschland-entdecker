@@ -6,10 +6,10 @@
   const RL = window.DEReli;
   const { $, esc, tone, confetti, dayKey, save, go, TEST } = core;
   const app = core.app;
-  const TEST_DATE = "2026-12-16";
+  const TEST_DATE = "2026-12-21", NEU_DATE = TEST_DATE;
 
   /* ================= Speicher (S.reli) ================= */
-  const rdefaults = () => ({ xp: 0, song: { title: "", lines: [], at: "" }, date: TEST_DATE, mission: { day: "", step: 0 }, missionsDone: 0, done: {}, total: 0, days: {}, stats: {}, probes: [], bestCombo: 0, recent: [], rounds: 0 });
+  const rdefaults = () => ({ xp: 0, song: { title: "", lines: [], at: "" }, date: TEST_DATE, mission: { day: "", step: 0 }, missionsDone: 0, done: {}, total: 0, days: {}, stats: {}, probes: [], bestCombo: 0, recent: [], rounds: 0, dateMoved: false });
   let merged = null;
   function RS() {
     const S = core.S;
@@ -23,6 +23,7 @@
       m.song.lines = m.song.lines.filter((l) => typeof l === "string").slice(0, 300);
       if (typeof m.song.title !== "string") m.song.title = "";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date)) m.date = TEST_DATE;
+      if (!m.dateMoved) { if (m.date === "2026-12-16") m.date = NEU_DATE; m.dateMoved = true; } // einmalig: Arbeit verschoben, alter Standardtermin wird 21.12.
       for (const n of ["xp", "missionsDone", "total", "bestCombo", "rounds"]) if (!Number.isFinite(m[n]) || m[n] < 0) m[n] = 0;
       if (typeof m.mission.day !== "string" || !Number.isFinite(m.mission.step)) m.mission = { day: "", step: 0 };
       m.recent = m.recent.filter((k) => typeof k === "string").slice(-40);

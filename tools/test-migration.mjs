@@ -49,6 +49,8 @@ const CASES = [
   ["musik mit falschen Typen", { ...OLD, gift2: true, subject: "musik", musik: { xp: "viel", date: 5, mission: null, stats: { "m:kn:q": { n: "x" }, "m:zt": null }, recent: "x", probes: [null, { n: 3, ok: 2 }], claps: "ja" } }],
   ["reli ist eine Zahl", { ...OLD, gift2: true, reli: 7 }],
   ["reli mit falschen Typen", { ...OLD, gift2: true, subject: "reli", reli: { xp: "viel", song: { title: 5, lines: "Strophe 1" }, date: "morgen", mission: null, stats: { "c:moench": { n: "x" }, "l:n:0:0": null }, recent: "x", probes: [null, { n: 3, ok: 2 }] } }],
+  ["reli mit altem Termin 16.12.", { ...OLD, gift2: true, reli: { xp: 55, date: "2026-12-16", stats: { "c:moench": { n: 3, ok: 2 } } } }],
+  ["reli mit eigenem Termin", { ...OLD, gift2: true, reli: { xp: 5, date: "2027-01-12" } }],
   ["reli mit Liedzeilen falscher Art", { ...OLD, gift2: true, subject: "reli", reli: { xp: 40, song: { title: "Lied", lines: ["Strophe 1", 5, null, "Eine Zeile mit Wörtern", "noch eine Zeile hier", "und die dritte Zeile", "und die vierte Zeile"] } } }],
 ];
 
@@ -100,6 +102,10 @@ for (const [name, data] of CASES) {
     const S = await p.evaluate(() => window.__DE.S);
     check(S.xp === 420 && S.name === "Max" && S.missionsDone === 1 && S.blitzBest === 9 && S.badges.start && S.items.s_bw.choice === 2, "alter Stand: Punkte, Name, Abzeichen, Sterne bleiben");
     check(S.pet && S.pet.name === "Pixel" && S.bossOn !== false, "alter Stand: Hund bekommt Standardwerte");
+  }
+  if (name === "reli mit altem Termin 16.12." || name === "reli mit eigenem Termin") {
+    const r = await p.evaluate(() => window.__DE.S.reli);
+    check(name.includes("altem") ? r.date === "2026-12-21" && r.xp === 55 && r.stats["c:moench"].n === 3 && r.dateMoved === true : r.date === "2027-01-12", `Reli-Termin: ${name} → ${r.date}, Lernstand bleibt`);
   }
   if (name === "focus mit kaputten Tagen") {
     const f = await p.evaluate(() => window.__DE.S.focus);
