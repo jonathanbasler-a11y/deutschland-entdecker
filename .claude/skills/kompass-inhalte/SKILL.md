@@ -17,6 +17,7 @@ description: Aufgaben, Proben, Eselsbrücken und Texte für die Kompass-4-Übung
 3. Jede Aufgabe braucht `tip` (Hilfe nach dem ersten Fehler) und `explain` (Erklärung mit Ergebnis am Ende).
 4. Rechtschreibaufgaben sind streng (`strict`), Sachkunde-Aufgaben nachsichtig. Zahlwörter ohne Rücksicht auf Leerzeichen und ß/ss.
 5. Neue Aufgabenart braucht einen Eintrag in `kompass-merk.js` (der Test verlangt fast volle Abdeckung).
+6. **Lückentexte und Tabellen immer gemischt:** Reihenfolge der Zeilen, Sätze und Lücken bei jeder Aufgabe neu mischen, nie die Reihenfolge vom Arbeitsblatt übernehmen. Sonst verrät die Position die Antwort (Wunsch des Vaters). Ein Test prüft, dass die Reihenfolge wechselt. Offen: Das Musik-Lückenblatt (`ltTask` in `public/musik-logic.js`) hält die Zeilen noch in der Reihenfolge des Notenblatts.
 
 ## Quellen und Urheberrecht
 - **Nur IBBW-Originale** (Kompass 4 Haupttermin) mit Quellenangabe, für die App umgebaut. Der Jahrgang 2025 gilt als guter Standard, 2024 war zu schwer.
